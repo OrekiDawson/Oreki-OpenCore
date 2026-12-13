@@ -2,6 +2,7 @@
 import argparse
 import plistlib
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
@@ -68,13 +69,18 @@ def 配置图形(目录, 版本, 日常, 资源):
 
 def 构建(输出, 固件):
     日常 = 固件 is not None
+    if sys.platform == "win32" and sys.version_info < (3, 12, 4):
+        raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
+    if 输出.is_symlink() or 输出.exists():
+        raise FileExistsError(输出)
     输出 = 输出.resolve()
     if 输出.is_relative_to(根目录) and not 输出.is_relative_to(根目录 / "Picker-EFI"):
         raise SystemExit("请使用 Picker-EFI 下的新目录，或仓库外的新目录")
     输出.parent.mkdir(parents=True, exist_ok=True)
     资源 = 读取资源(根目录 / "rebuild-inputs")
     with tempfile.TemporaryDirectory(dir=输出.parent) as 临时:
-        工作 = Path(临时)
+        工作 = Path(临时) / "publish"
+        工作.mkdir(mode=0o700)
         for 版本 in ("DEBUG", "RELEASE"):
             文字 = 工作 / 版本 / "Text"
             图形 = 工作 / 版本 / "GoldenGate" / "EFI"
@@ -96,9 +102,9 @@ def 构建(输出, 固件):
             if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
                 raise SystemExit("启动参数与所选阶段不符")
             print(版本, "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
-        输出.mkdir(mode=0o700)
-        for 版本 in ("DEBUG", "RELEASE"):
-            (工作 / 版本).rename(输出 / 版本)
+        if 输出.is_symlink() or 输出.exists():
+            raise FileExistsError(输出)
+        工作.rename(输出)
 
 
 if __name__ == "__main__":

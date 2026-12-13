@@ -48,7 +48,7 @@ jobs:
       - name: 校验并准备依赖
         id: prepare
         timeout-minutes: 10
-        run: python Build/prepare-inputs.py rebuild-inputs
+        run: python Build/prepare-inputs.py rebuild-inputs --canopy
       - name: 构建调试版
         id: debug
         run: python Build/build-efi.py rebuild-inputs
