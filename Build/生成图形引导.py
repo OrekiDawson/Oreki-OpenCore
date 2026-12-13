@@ -1,0 +1,138 @@
+"""从已有构建结果生成图形选择器和文字救援目录。"""
+import argparse
+import ctypes
+import os
+import plistlib
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+from host_tools import 固定归档, 运行工具
+from 生成NRed单变量测试EFI import 生成, 根目录, 苹果
+
+主题 = r"Acidanthera\GoldenGate"
+图标目录 = "Image/Acidanthera/GoldenGate/"
+驱动 = {"OpenCanopy.efi": "", "ResetNvramEntry.efi": "--preserve-boot"}
+
+
+def 读取资源(暂存):
+    资源 = {}
+    with 固定归档(暂存, "OcBinaryData.zip") as 包:
+        for 项 in 包.namelist():
+            路径 = 项.partition("/Resources/")[2]
+            if 路径.startswith((图标目录, "Font/", "Label/")) and not 路径.endswith("/"):
+                资源[路径] = 包.read(项)
+    必选 = {图标目录 + 名 + ".icns" for 名 in
+          "Cursor Selected Selector SetDefault Left Right HardDrive AppleRecv ExtAppleRecv".split()}
+    必选.update("Font/Font_" + 名 for 名 in ("1x.bin", "1x.png", "2x.bin", "2x.png"))
+    必选.update("Label/" + 名 + 扩展 for 名 in
+              "EFIBoot Apple AppleRecv AppleTM Windows Other ResetNVRAM SIPDisabled SIPEnabled Shell FirmwareSettings Tool".split()
+              for 扩展 in (".lbl", ".l2x"))
+    if not 必选.issubset(资源) or not all(资源.values()):
+        raise SystemExit("GoldenGate 资源不完整")
+    return 资源
+
+
+def 配置图形(目录, 版本, 日常, 资源):
+    暂存 = 根目录 / "rebuild-inputs"
+    调试 = 版本 == "DEBUG"
+    工具包 = 暂存 / ("OpenCore-DEBUG" if 调试 else "OpenCore")
+    文件 = 目录 / "OC/config.plist"
+    配置 = plistlib.loads(文件.read_bytes())
+    # OpenCore 1.0.8 Configuration，卷图标、固件指针、按启动项类型选择图标。
+    配置["Misc"]["Boot"].update(PickerMode="External", PickerVariant=主题,
+        PickerAttributes=0x01 | 0x10 | 0x80, ShowPicker=True, HideAuxiliary=日常, Timeout=5 if 日常 else 0)
+    配置["Misc"]["Security"]["AllowSetDefault"] = 日常
+    配置["Misc"]["BlessOverride"] = [r"\EFI\ubuntu\shimx64.efi"]
+    with 固定归档(暂存, "OpenCore-DEBUG.zip" if 调试 else "next-OpenCore.zip") as 包:
+        if (目录 / "OC/OpenCore.efi").read_bytes() != 包.read("X64/EFI/OC/OpenCore.efi"):
+            raise SystemExit("OpenCore 与所选驱动归档版本不符")
+        for 名称, 参数 in 驱动.items():
+            路径 = "OC/Drivers/" + 名称
+            内容 = 包.read("X64/EFI/" + 路径)
+            (目录 / 路径).write_bytes(内容)
+            if (目录 / 路径).read_bytes() != 内容:
+                raise SystemExit("驱动回读失败")
+            配置["UEFI"]["Drivers"].append(dict(Path=名称, Enabled=True, Arguments=参数,
+                Comment=名称.removesuffix(".efi"), HideVerbose=False, LoadEarly=False))
+    for 路径, 内容 in 资源.items():
+        目标 = 目录 / "OC/Resources" / 路径
+        目标.parent.mkdir(parents=True, exist_ok=True)
+        目标.write_bytes(内容)
+        if 目标.read_bytes() != 内容:
+            raise SystemExit(f"资源回读失败 {路径}")
+    文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
+    结果 = 运行工具(工具包, "ocvalidate", 文件)
+    if 结果.returncode:
+        raise SystemExit(结果.stdout + 结果.stderr)
+    return plistlib.loads(文件.read_bytes())
+
+
+def 发布新目录(工作, 输出):
+    if sys.platform == "win32":
+        工作.rename(输出)
+        return
+    # 同一文件系统上一次性发布，拒绝接管其他进程新建的空目录。
+    系统库 = ctypes.CDLL(None, use_errno=True)
+    源, 目标 = os.fsencode(工作), os.fsencode(输出)
+    if sys.platform == "linux" and hasattr(系统库, "renameat2"):
+        重命名 = 系统库.renameat2
+        重命名.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        参数 = (-100, 源, -100, 目标, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    elif sys.platform == "darwin" and hasattr(系统库, "renamex_np"):
+        重命名 = 系统库.renamex_np
+        重命名.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        参数 = (源, 目标, 4)  # RENAME_EXCL
+    else:
+        raise SystemExit("系统不支持独占发布目录")
+    重命名.restype = ctypes.c_int
+    if 重命名(*参数):
+        错误码 = ctypes.get_errno()
+        raise OSError(错误码, os.strerror(错误码), 输出)
+
+
+def 构建(输出, 固件):
+    日常 = 固件 is not None
+    if sys.platform == "win32" and sys.version_info < (3, 12, 4):
+        raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
+    if 输出.is_symlink() or 输出.exists():
+        raise FileExistsError(输出)
+    输出 = 输出.resolve()
+    if 输出.is_relative_to(根目录) and not 输出.is_relative_to(根目录 / "Picker-EFI"):
+        raise SystemExit("请使用 Picker-EFI 下的新目录，或仓库外的新目录")
+    输出.parent.mkdir(parents=True, exist_ok=True)
+    资源 = 读取资源(根目录 / "rebuild-inputs")
+    with tempfile.TemporaryDirectory(dir=输出.parent) as 临时:
+        工作 = Path(临时) / "publish"
+        工作.mkdir(mode=0o700)
+        for 版本 in ("DEBUG", "RELEASE"):
+            文字 = 工作 / 版本 / "Text"
+            图形 = 工作 / 版本 / "GoldenGate" / "EFI"
+            生成(版本, 文字, 固件)
+            原配置 = plistlib.loads((文字 / "EFI/OC/config.plist").read_bytes())
+            if 原配置["Misc"]["Boot"]["PickerMode"] != "Builtin":
+                raise SystemExit("文字救援配置错误")
+            shutil.copytree(文字 / "EFI", 图形)
+            配置 = 配置图形(图形, 版本, 日常, 资源)
+            菜单 = 配置["Misc"]["Boot"]
+            if (菜单["PickerMode"], 菜单["PickerVariant"], 菜单["ShowPicker"], 菜单["Timeout"], 菜单["HideAuxiliary"]) != (
+                    "External", 主题, True, 5 if 日常 else 0, 日常):
+                raise SystemExit("选择器模式与目标阶段不符")
+            已启用 = {项["Path"] for 项 in 配置["UEFI"]["Drivers"] if 项["Enabled"]}
+            if not 已启用.issuperset(驱动) or not 配置["UEFI"]["Input"]["KeySupport"]:
+                raise SystemExit("驱动或键盘支持缺失")
+            if any(配置[键] != 原配置[键] for 键 in ("Kernel", "Booter", "ACPI", "DeviceProperties", "PlatformInfo", "NVRAM")):
+                raise SystemExit("选择器改变了硬件基线")
+            if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
+                raise SystemExit("启动参数与所选阶段不符")
+            print(版本, "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
+        发布新目录(工作, 输出)
+
+
+if __name__ == "__main__":
+    解析器 = argparse.ArgumentParser(description=__doc__)
+    解析器.add_argument("output", type=Path)
+    解析器.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
+    参数 = 解析器.parse_args()
+    构建(参数.output, 参数.daily_vbios)

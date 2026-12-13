@@ -11,6 +11,11 @@
 *.csv text eol=lf
 
 *.efi binary -eol
+*.icns binary -eol
+*.l2x binary -eol
+*.lbl binary -eol
+*.mp3 binary -eol
+*.hex binary -eol
 *.aml binary -eol
 *.kext binary -eol
 **/*.kext/Contents/MacOS/** binary -eol

@@ -1,5 +1,11 @@
 [
   {
+    "component": "OcBinaryData GoldenGate",
+    "source": "https://codeload.github.com/acidanthera/OcBinaryData/zip/c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7",
+    "archive": "OcBinaryData.zip",
+    "sha256": "174f77fe82168e8eb1a15cd56b788b85fcd4ad073972b2a90489055575a774e1"
+  },
+  {
     "component": "OpenCore 1.0.8 DEBUG",
     "source": "https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8",
     "archive": "OpenCore-DEBUG.zip",

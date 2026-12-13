@@ -14,6 +14,7 @@ pinned_download = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pinned_download)
 parser = argparse.ArgumentParser()
 parser.add_argument("staging", type=Path)
+parser.add_argument("--canopy", action="store_true", help="准备 OpenCanopy 所需官方资源")
 options = parser.parse_args()
 stage = options.staging.resolve()
 stage.mkdir(parents=True, exist_ok=True)
@@ -31,7 +32,11 @@ urls = {
  "BrcmPatchRAM-2.7.2-RELEASE.zip": ("BrcmPatchRAM", "https://github.com/acidanthera/BrcmPatchRAM/releases/download/2.7.2/BrcmPatchRAM-2.7.2-RELEASE.zip"),
  "AppleMCE.zip": ("AppleMCE", "https://github.com/acidanthera/bugtracker/files/3703498/AppleMCEReporterDisabler.kext.zip"),
 }
-digests = {a["archive"]:a["sha256"] for a in json.loads((base/"upstream-sources.json").read_text())}
+sources = json.loads((base/"upstream-sources.json").read_bytes())
+digests = {a["archive"]:a["sha256"] for a in sources}
+if options.canopy:
+    图形资源 = next(a for a in sources if a["archive"] == "OcBinaryData.zip")
+    pinned_download.download_pinned(stage / 图形资源["archive"], [图形资源["source"]], 图形资源["sha256"])
 for filename, (folder, url) in urls.items():
     path = stage/filename
     candidates = [url]

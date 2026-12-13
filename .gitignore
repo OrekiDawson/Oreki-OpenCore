@@ -9,6 +9,7 @@
 /rebuild-inputs/
 /USB-Root/
 /Release-EFI/
+/Picker-EFI/
 /Release-EFI.build/
 /Build/efi-previous-*/
 /Build/build-previous-*/
