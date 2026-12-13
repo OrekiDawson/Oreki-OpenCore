@@ -76,7 +76,7 @@ def 复核文件(目录, 基线):
                         if 输入.read(1) or 实际[相对路径] != 预期[相对路径]:
                             raise SystemExit("配置内容与基线不符")
                         副本.seek(0)
-                        配置数据 = 副本.read()
+                        配置数据 = plistlib.load(副本)
                 else:
                     实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
         elif not 路径.is_dir():
@@ -86,8 +86,7 @@ def 复核文件(目录, 基线):
     return 配置数据
 
 
-def 核验配置(配置数据, 版本):
-    配置 = plistlib.loads(配置数据)
+def 核验配置(配置, 版本):
     脱敏 = copy.deepcopy(配置)
     for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
         del 脱敏["PlatformInfo"]["Generic"][键]
