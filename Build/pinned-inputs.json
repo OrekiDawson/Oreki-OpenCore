@@ -1,0 +1,7 @@
+{
+  "aml/SSDT-CPUR.aml": "edc447852d26c95e5888a8517c78cc8b9dfc5160de9297db971fcae2acb6ff8d",
+  "aml/SSDT-EC-USBX.aml": "76cbe2107e4fc218e8ee989b67aa1570218d39797bd7779591608847a3978072",
+  "aml/SSDT-RTX-Off.aml": "f83752b7cb590de0b48a9cb129d2e2061c063cf91f97ede69fb00fba502b6fcc",
+  "AMD-Vanilla.plist": "4bc820109b3d020c3c547fa23c49e0098e4f4a2c625ed6184dd54e390e84e1ab",
+  "UTBWin/UTBMap.kext/Contents/Info.plist": "20ce1b116429cfc796905abc7a358f17acaf0fd173ebb33f9e8004aecc1d7fef"
+}

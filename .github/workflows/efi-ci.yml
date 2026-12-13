@@ -1,0 +1,70 @@
+name: OpenCore 确定性检查
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: efi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: OpenCore 配置校验
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 初始化本次报告目录
+        id: report_dir
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP ("oreki-ci-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path $path -ErrorAction Stop | Out-Null
+          "OREKI_REPORT_DIR=$path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "path=$path" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: 缓存固定版本依赖
+        uses: actions/cache@v4
+        with:
+          path: rebuild-inputs
+          key: efi-inputs-${{ runner.os }}-${{ hashFiles('Build/upstream-sources.json', 'Build/pinned-inputs.json') }}
+      - name: 检查文本编码
+        run: python Build/check-git-text.py
+      - name: 验证依赖下载回归
+        run: python -m unittest discover -s Build -p test_pinned_download.py
+      - name: 校验并准备依赖
+        id: prepare
+        timeout-minutes: 10
+        run: python Build/prepare-inputs.py rebuild-inputs
+      - name: 构建调试版
+        id: debug
+        run: python Build/build-efi.py rebuild-inputs
+      - name: 构建发布版
+        id: release
+        run: python Build/build-efi.py rebuild-inputs --release
+      - name: 核验 EFI
+        id: verify
+        run: python Build/check-efi.py
+      - name: 记录本次检查状态
+        if: ${{ always() && steps.report_dir.outcome == 'success' }}
+        env:
+          PREPARE_STATUS: ${{ steps.prepare.outcome }}
+          DEBUG_STATUS: ${{ steps.debug.outcome }}
+          RELEASE_STATUS: ${{ steps.release.outcome }}
+          VERIFY_STATUS: ${{ steps.verify.outcome }}
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:OREKI_REPORT_DIR | Out-Null
+          $status = @{ prepare=$env:PREPARE_STATUS; debug=$env:DEBUG_STATUS; release=$env:RELEASE_STATUS; verify=$env:VERIFY_STATUS }
+          $status | ConvertTo-Json | Set-Content -Encoding utf8 "$env:OREKI_REPORT_DIR/status.json"
+          foreach ($file in @('Build/upstream-sources.json','Build/pinned-inputs.json')) {
+            if (Test-Path $file) { Copy-Item $file $env:OREKI_REPORT_DIR }
+          }
+      - name: 保存脱敏检查报告
+        if: ${{ always() && steps.report_dir.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCore持续集成检查报告
+          if-no-files-found: error
+          path: ${{ steps.report_dir.outputs.path }}
