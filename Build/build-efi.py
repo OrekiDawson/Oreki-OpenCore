@@ -3,6 +3,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import plistlib
 import secrets
@@ -22,7 +23,8 @@ OPENCORE = STAGE / ("OpenCore" if ARGS.release else "OpenCore-DEBUG")
 FINAL = DELIVERY / ("Release-EFI" if ARGS.release else "USB-Root/EFI")
 CANDIDATE = FINAL.with_name(FINAL.name + ".build")
 OC = CANDIDATE / "OC"
-REPORTS = DELIVERY / "Reports"
+REPORTS = pathlib.Path(os.environ.get("OREKI_REPORT_DIR", DELIVERY / "Reports")).resolve()
+REPORTS.mkdir(parents=True, exist_ok=True)
 
 def read_plist(path):
     return plistlib.loads(path.read_bytes())
@@ -113,6 +115,10 @@ for row in core_patches:
     old = row["Replace"]
     assert old[0] in (0xB8, 0xBA) and old[1] == 0
     row["Replace"] = old[:1] + bytes([6]) + old[2:]
+family_patches = [row for row in patches if "_cpuid_set_cpufamily" in row["Comment"] and row["MinKernel"] == "20.4.0"]
+if len(family_patches) != 1 or family_patches[0]["Base"].strip() != "_cpuid_set_info":
+    raise SystemExit("Unexpected AMD CPU family patch symbol")
+family_patches[0]["Base"] = "_cpuid_set_info"
 config["Kernel"]["Patch"] = patches
 config["Kernel"]["Quirks"].update(ProvideCurrentCpuInfo=True, DisableIoMapper=True, PanicNoKextDump=not ARGS.release, PowerTimeoutKernelPanic=True, XhciPortLimit=False)
 versions = {}
@@ -156,13 +162,15 @@ for name, comment in [("OpenRuntime.efi","Runtime services"), ("OpenHfsPlus.efi"
 config_path = OC / "config.plist"
 config_path.write_bytes(plistlib.dumps(config, sort_keys=False))
 result = subprocess.run([OPENCORE / "Utilities/ocvalidate/ocvalidate.exe", config_path], capture_output=True, text=True)
-(REPORTS / f"ocvalidate-{VARIANT}.txt").write_text(result.stdout + result.stderr, encoding="utf-8")
+validation_output = (result.stdout + result.stderr).replace(str(config_path), "EFI.build/OC/config.plist")
+validation_output = validation_output.replace(str(DELIVERY), ".")
+(REPORTS / f"ocvalidate-{VARIANT}.txt").write_text(validation_output, encoding="utf-8")
 if result.returncode:
-    raise SystemExit(result.stdout + result.stderr)
+    raise SystemExit(validation_output)
 if FINAL.exists():
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     shutil.move(FINAL, BASE / ("efi-previous-" + stamp))
 CANDIDATE.rename(FINAL)
 (REPORTS / f"kext-versions-{VARIANT}.json").write_text(json.dumps(versions, indent=2), encoding="utf-8")
-print(result.stdout)
+print(validation_output)
 print(f"OpenCore {VARIANT} EFI: {FINAL}")

@@ -1,5 +1,7 @@
-import pathlib,plistlib,struct,hashlib,uuid,json
+import pathlib,plistlib,struct,hashlib,uuid,json,copy,os
 base=pathlib.Path(__file__).resolve().parent.parent
+report_dir=pathlib.Path(os.environ.get("OREKI_REPORT_DIR",base/"Reports")).resolve()
+report_dir.mkdir(parents=True, exist_ok=True)
 def plist(path): return plistlib.loads(path.read_bytes())
 checks=[]
 configs = {}
@@ -32,6 +34,14 @@ for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
     assert not p["Kernel"]["Quirks"]["XhciPortLimit"]
     patch=[a for a in p["Kernel"]["Patch"] if "Force cpuid_cores_per_package" in a["Comment"]]
     assert len(patch)==4 and all(a["Replace"][1]==6 for a in patch)
+    family=[a for a in p["Kernel"]["Patch"] if "_cpuid_set_cpufamily" in a["Comment"] and a["MinKernel"]=="20.4.0"]
+    assert len(family)==1 and family[0]["Enabled"] and family[0]["Base"]=="_cpuid_set_info"
+    assert all(a.get("Base","")==a.get("Base","").strip() for a in p["Kernel"]["Patch"] if a["Enabled"])
+    snapshot=plist(base/"Profiles"/(variant+".sanitized.plist"))
+    sanitized=copy.deepcopy(p)
+    for field in ("MLB","ROM","SystemSerialNumber","SystemUUID"):
+        sanitized["PlatformInfo"]["Generic"].pop(field,None)
+    assert sanitized==snapshot, variant+" snapshot differs from generated configuration"
     m=plist(oc/"Kexts/UTBMap.kext/Contents/Info.plist")["IOKitPersonalities"]
     ports={a["IONameMatch"]:a["IOProviderMergeProperties"]["ports"] for a in m.values()}
     assert {k:len(v) for k,v in ports.items()}=={"PTXH":14,"XHC0":6,"XHC1":6}
@@ -69,4 +79,4 @@ assert debug["Booter"] == release["Booter"]
 assert debug["DeviceProperties"] == release["DeviceProperties"]
 assert debug["UEFI"] == release["UEFI"]
 assert debug["PlatformInfo"] == release["PlatformInfo"]
-(base/"Reports/artifact-checks.json").write_text(json.dumps(checks,indent=2),encoding="utf-8")
+(report_dir/"artifact-checks.json").write_text(json.dumps(checks,indent=2),encoding="utf-8")
