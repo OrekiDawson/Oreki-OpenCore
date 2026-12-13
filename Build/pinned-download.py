@@ -1,0 +1,34 @@
+"""Publish an upstream archive only after its pinned SHA-256 matches."""
+import hashlib
+from pathlib import Path
+import shutil
+from urllib.request import Request, urlopen
+import uuid
+
+
+def sha256(path):
+    with Path(path).open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def download_pinned(path, candidates, expected):
+    path = Path(path)
+    if path.exists():
+        if sha256(path) == expected:
+            return
+        path.rename(path.with_name(path.name + ".invalid-" + uuid.uuid4().hex))
+    temporary = path.with_suffix(path.suffix + ".part")
+    for index, candidate in enumerate(candidates):
+        print(f"Downloading {path.name} from source {index + 1}", flush=True)
+        try:
+            request = Request(candidate, headers={"User-Agent": "Oreki-OpenCore-CI/1.0"})
+            with urlopen(request, timeout=90) as response, temporary.open("wb") as output:
+                shutil.copyfileobj(response, output)
+            if sha256(temporary) != expected:
+                raise ValueError(f"Unexpected SHA-256: {path.name}")
+            temporary.replace(path)
+            return
+        except (OSError, ValueError) as error:
+            if index == len(candidates) - 1:
+                raise RuntimeError(f"No verified source for {path.name}") from error
+            print(f"Source {index + 1} failed verification or download", flush=True)

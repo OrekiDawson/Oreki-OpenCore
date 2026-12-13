@@ -1,0 +1,45 @@
+"""Regression tests for publishing and retrying pinned downloads."""
+import hashlib
+import importlib.util
+import io
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("pinned_download", Path(__file__).with_name("pinned-download.py"))
+download = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(download)
+
+
+class PinnedDownloadTests(unittest.TestCase):
+    def test_corrupt_response_falls_back_before_publication(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            good = b"verified archive"
+            digest = hashlib.sha256(good).hexdigest()
+            with patch.object(download, "urlopen", side_effect=[io.BytesIO(b"truncated"), io.BytesIO(good)]):
+                download.download_pinned(path, ["https://first.invalid", "https://second.invalid"], digest)
+            self.assertEqual(path.read_bytes(), good)
+
+    def test_invalid_cache_is_preserved_and_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            path.write_bytes(b"old corrupt archive")
+            good = b"verified archive"
+            with patch.object(download, "urlopen", return_value=io.BytesIO(good)):
+                download.download_pinned(path, ["https://source.invalid"], hashlib.sha256(good).hexdigest())
+            self.assertEqual(path.read_bytes(), good)
+            self.assertEqual(next(path.parent.glob("archive.zip.invalid-*")).read_bytes(), b"old corrupt archive")
+
+    def test_invalid_response_never_becomes_final_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            with patch.object(download, "urlopen", return_value=io.BytesIO(b"truncated")):
+                with self.assertRaises(RuntimeError):
+                    download.download_pinned(path, ["https://source.invalid"], hashlib.sha256(b"complete").hexdigest())
+            self.assertFalse(path.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

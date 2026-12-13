@@ -4,12 +4,14 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+import importlib.util
 import zipfile
 import tempfile
 
 base = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("pinned_download", base/"pinned-download.py")
+pinned_download = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pinned_download)
 parser = argparse.ArgumentParser()
 parser.add_argument("staging", type=Path)
 options = parser.parse_args()
@@ -32,25 +34,10 @@ urls = {
 digests = {a["archive"]:a["sha256"] for a in json.loads((base/"upstream-sources.json").read_text())}
 for filename, (folder, url) in urls.items():
     path = stage/filename
-    if not path.exists():
-        tmp = path.with_suffix(".part")
-        candidates = [url]
-        if filename == "next-Noot.zip":
-            candidates.append("https://github.com/ChefKissInc/NootedRed/releases/download/v0.8.10/NootedRed-0.8.10-RELEASE.zip")
-        for index, candidate in enumerate(candidates):
-            print(f"Downloading {filename} from source {index + 1}", flush=True)
-            try:
-                request = Request(candidate, headers={"User-Agent": "Oreki-OpenCore-CI/1.0"})
-                with urlopen(request, timeout=90) as response, tmp.open("wb") as output:
-                    shutil.copyfileobj(response, output)
-                break
-            except HTTPError as error:
-                if error.code != 403 or index == len(candidates) - 1:
-                    raise
-        tmp.replace(path)
-    with path.open("rb") as source:
-        if hashlib.file_digest(source,"sha256").hexdigest()!=digests[filename]:
-            raise SystemExit(f"Unexpected SHA-256: {filename}")
+    candidates = [url]
+    if filename == "next-Noot.zip":
+        candidates.append("https://github.com/ChefKissInc/NootedRed/releases/download/v0.8.10/NootedRed-0.8.10-RELEASE.zip")
+    pinned_download.download_pinned(path, candidates, digests[filename])
     target = stage / folder
     if target.exists():
         with zipfile.ZipFile(path) as archive:

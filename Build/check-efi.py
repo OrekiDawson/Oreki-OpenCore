@@ -41,7 +41,7 @@ for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
     sanitized=copy.deepcopy(p)
     for field in ("MLB","ROM","SystemSerialNumber","SystemUUID"):
         sanitized["PlatformInfo"]["Generic"].pop(field,None)
-    assert sanitized==snapshot, variant+" snapshot differs from generated configuration"
+    assert plistlib.dumps(sanitized,fmt=plistlib.FMT_BINARY,sort_keys=True)==plistlib.dumps(snapshot,fmt=plistlib.FMT_BINARY,sort_keys=True), variant+" snapshot differs in type or value from generated configuration"
     m=plist(oc/"Kexts/UTBMap.kext/Contents/Info.plist")["IOKitPersonalities"]
     ports={a["IONameMatch"]:a["IOProviderMergeProperties"]["ports"] for a in m.values()}
     assert {k:len(v) for k,v in ports.items()}=={"PTXH":14,"XHC0":6,"XHC1":6}
