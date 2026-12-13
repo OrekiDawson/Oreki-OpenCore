@@ -8,7 +8,8 @@ configs = {}
 for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
     e=base/loc
     oc=e/"OC"
-    p=plist(oc/"config.plist")
+    config_data=(oc/"config.plist").read_bytes()
+    p=plistlib.loads(config_data)
     configs[variant] = p
     assert (e/"BOOT/BOOTx64.efi").read_bytes()[:2]==b"MZ"
     assert (oc/"OpenCore.efi").read_bytes()[:2]==b"MZ"
@@ -61,14 +62,15 @@ for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
         assert sha(oc/"ACPI"/rel) == pins["aml/"+rel]
     assert sha(oc/"Kexts/UTBMap.kext/Contents/Info.plist") == pins["UTBWin/UTBMap.kext/Contents/Info.plist"]
     checks.append(dict(
-        variant=variant, core_count=6,
+        variant=variant, core_count=6, config_bytes=len(config_data),
         cpu_replacements=[a["Replace"].hex() for a in patch],
         usb_ports={k:len(v) for k,v in ports.items()},
         internal_bluetooth=dict(controller="PTXH", port=9, connector=255),
         kexts=[dict(bundle=a["BundlePath"],enabled=a["Enabled"],order=i) for i,a in enumerate(p["Kernel"]["Add"])],
         matched_bt_personalities=evidence,
         booter={k:p["Booter"]["Quirks"][k] for k in ("SetupVirtualMap","SyncRuntimePermissions","RebuildAppleMemoryMap","EnableWriteUnprotector","ResizeAppleGpuBars")},
-        files={f.relative_to(e).as_posix():sha(f) for f in sorted(e.rglob("*")) if f.is_file()},
+        files={f.relative_to(e).as_posix():hashlib.sha256(config_data).hexdigest() if f==oc/"config.plist" else sha(f)
+               for f in sorted(e.rglob("*")) if f.is_file()},
     ))
 debug = configs["DEBUG"]
 release = configs["RELEASE"]

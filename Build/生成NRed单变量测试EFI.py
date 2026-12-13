@@ -35,11 +35,15 @@ def 读取固件(文件):
     return 数据
 
 
-def 复核文件(目录, 版本):
+def 读取基线(版本):
     报告 = Path(os.environ.get("OREKI_REPORT_DIR", 根目录 / "Reports")) / "artifact-checks.json"
     if not 报告.is_file():
         raise SystemExit("请先使用 check-efi.py 生成并保存本轮基线报告")
-    预期 = next(项["files"] for 项 in json.loads(报告.read_bytes()) if 项["variant"] == 版本)
+    return next(项 for 项 in json.loads(报告.read_bytes()) if 项["variant"] == 版本)
+
+
+def 复核文件(目录, 基线):
+    预期 = 基线["files"]
     实际 = {}
     配置数据 = None
     for 路径 in 目录.rglob("*"):
@@ -54,9 +58,14 @@ def 复核文件(目录, 版本):
                 if not stat.S_ISREG(os.fstat(输入.fileno()).st_mode):
                     raise SystemExit("EFI 中存在特殊文件")
                 if 相对路径 == "OC/config.plist":
-                    配置数据 = 输入.read(1024 * 1024)
-                    if 输入.read(1):
-                        raise SystemExit("超出本机基线配置大小限制")
+                    长度 = 基线.get("config_bytes")
+                    if type(长度) is not int or 长度 <= 0:
+                        raise SystemExit("请用新版 check-efi.py 生成带有配置长度的基线报告")
+                    if os.fstat(输入.fileno()).st_size != 长度:
+                        raise SystemExit("配置长度与基线不符")
+                    配置数据 = 输入.read(长度)
+                    if len(配置数据) != 长度 or 输入.read(1):
+                        raise SystemExit("读取期间配置长度已变化")
                     实际[相对路径] = hashlib.sha256(配置数据).hexdigest()
                 else:
                     实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
@@ -86,13 +95,14 @@ def 生成(版本, 目标, 固件):
         raise SystemExit("请在来源目录外指定新的目标目录")
     if 来源.resolve() != 来源:
         raise SystemExit("EFI 基线目录不能是链接")
-    核验配置(复核文件(来源, 版本), 版本)
+    基线 = 读取基线(版本)
+    核验配置(复核文件(来源, 基线), 版本)
     目标.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=目标.parent) as 临时目录:
         候选 = Path(临时目录) / "EFI"
         shutil.copytree(来源, 候选, symlinks=True)
         文件 = 候选 / "OC/config.plist"
-        配置 = 核验配置(复核文件(候选, 版本), 版本)
+        配置 = 核验配置(复核文件(候选, 基线), 版本)
         if 固件 is None:
             参数 = 配置["NVRAM"]["Add"][苹果]
             参数["boot-args"] = (参数["boot-args"] + " -NRedOff").strip()
