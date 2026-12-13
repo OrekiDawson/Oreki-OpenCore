@@ -56,6 +56,17 @@ def 复核文件(目录, 版本):
         raise SystemExit("EFI 文件清单或摘要与本轮基线不符")
 
 
+def 核验配置(文件, 版本):
+    配置 = plistlib.loads(文件.read_bytes())
+    脱敏 = copy.deepcopy(配置)
+    for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
+        del 脱敏["PlatformInfo"]["Generic"][键]
+    快照 = plistlib.loads((根目录 / "Profiles" / f"{版本}.sanitized.plist").read_bytes())
+    if plistlib.dumps(脱敏) != plistlib.dumps(快照):
+        raise SystemExit("基线配置已变化，请先核对原始 EFI")
+    return 配置
+
+
 def 生成(版本, 目标, 固件):
     来源 = 根目录 / ("USB-Root/EFI" if 版本 == "DEBUG" else "Release-EFI")
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
@@ -65,19 +76,14 @@ def 生成(版本, 目标, 固件):
     if 来源.resolve() != 来源:
         raise SystemExit("EFI 基线目录不能是链接")
     复核文件(来源, 版本)
+    核验配置(来源 / "OC/config.plist", 版本)
     目标.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=目标.parent) as 临时目录:
         候选 = Path(临时目录) / "EFI"
         shutil.copytree(来源, 候选, symlinks=True)
         复核文件(候选, 版本)
         文件 = 候选 / "OC/config.plist"
-        配置 = plistlib.loads(文件.read_bytes())
-        脱敏 = copy.deepcopy(配置)
-        for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
-            del 脱敏["PlatformInfo"]["Generic"][键]
-        快照 = plistlib.loads((根目录 / "Profiles" / f"{版本}.sanitized.plist").read_bytes())
-        if plistlib.dumps(脱敏) != plistlib.dumps(快照):
-            raise SystemExit("基线配置已变化，请先核对原始 EFI")
+        配置 = 核验配置(文件, 版本)
         if 固件 is None:
             参数 = 配置["NVRAM"]["Add"][苹果]
             参数["boot-args"] = (参数["boot-args"] + " -NRedOff").strip()
@@ -90,11 +96,9 @@ def 生成(版本, 目标, 固件):
         目标.mkdir(mode=0o700)
         try:
             候选.rename(目标 / "EFI")
-        except OSError:
-            try:
-                目标.rmdir()
-            except OSError:
-                pass
+        except OSError as 错误:
+            # 发布失败后无法保证路径仍归本进程所有。
+            错误.add_note("请核对输出目录归属，重试时选择新目录。")
             raise
     print(版本, "单变量 EFI 通过 ocvalidate", 目标)
 
