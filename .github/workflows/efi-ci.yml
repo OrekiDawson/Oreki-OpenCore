@@ -13,13 +13,18 @@ jobs:
   validate:
     name: OpenCore 配置校验
     runs-on: windows-2022
-    env:
-      OREKI_REPORT_DIR: ${{ github.workspace }}/ci-reports-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 初始化本次报告目录
+        id: report_dir
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP ("oreki-ci-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path $path -ErrorAction Stop | Out-Null
+          "OREKI_REPORT_DIR=$path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "path=$path" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - name: 缓存固定版本依赖
         uses: actions/cache@v4
         with:
@@ -43,7 +48,7 @@ jobs:
         id: verify
         run: python Build/check-efi.py
       - name: 记录本次检查状态
-        if: always()
+        if: ${{ always() && steps.report_dir.outcome == 'success' }}
         env:
           PREPARE_STATUS: ${{ steps.prepare.outcome }}
           DEBUG_STATUS: ${{ steps.debug.outcome }}
@@ -57,9 +62,9 @@ jobs:
             if (Test-Path $file) { Copy-Item $file $env:OREKI_REPORT_DIR }
           }
       - name: 保存脱敏检查报告
-        if: always()
+        if: ${{ always() && steps.report_dir.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: OpenCore持续集成检查报告
           if-no-files-found: error
-          path: ${{ github.workspace }}/ci-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.report_dir.outputs.path }}

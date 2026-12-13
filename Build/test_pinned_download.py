@@ -5,8 +5,10 @@ import importlib.util
 import io
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
 
 spec = importlib.util.spec_from_file_location("pinned_download", Path(__file__).with_name("pinned-download.py"))
 download = importlib.util.module_from_spec(spec)
@@ -14,6 +16,31 @@ spec.loader.exec_module(download)
 
 
 class PinnedDownloadTests(unittest.TestCase):
+    def test_parallel_downloads_have_distinct_temporary_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            good = b"verified archive"
+            expected = hashlib.sha256(good).hexdigest()
+            barrier = threading.Barrier(2)
+            observed = []
+            original_sha256 = download.sha256
+
+            def inspect_hash(candidate):
+                if Path(candidate).suffix == ".part":
+                    observed.append(str(candidate))
+                    barrier.wait(timeout=10)
+                return original_sha256(candidate)
+
+            with patch.object(download, "urlopen", side_effect=lambda *args, **kwargs: io.BytesIO(good)):
+                with patch.object(download, "sha256", side_effect=inspect_hash):
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        futures = [pool.submit(download.download_pinned, path, ["https://source.invalid"], expected) for _ in range(2)]
+                        for future in futures:
+                            future.result()
+            self.assertEqual(len(set(observed)), 2)
+            self.assertEqual(path.read_bytes(), good)
+            self.assertEqual(list(path.parent.glob("*.part")), [])
+
     def test_interrupted_chunked_response_falls_back(self):
         class InterruptedResponse(io.BytesIO):
             def read(self, size=-1):
