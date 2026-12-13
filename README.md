@@ -15,4 +15,4 @@
 
 使用 `python Build/host_tools.py compare 源目录 目标目录` 做只读校验，文件差异或执行失败会返回非零状态。Linux 和 macOS 使用原生 rsync，Windows 使用 [MSYS2 官方 rsync](Build/MSYS2校验.md)，默认安装目录 C:/msys64，可用 MSYS2_ROOT 指定。
 
-操作步骤和回退方法见 [安装手册](安装手册.md)、[Ventoy 方案](Ventoy/Ventoy-OpenCore-方案.md) 和 [长期维护规则](长期维护规则.md)。
+当前按[任务书 V4.2](任务书-V4.2.md)从已验证的 Recovery 进入离线安装。操作步骤和回退方法见 [安装手册](安装手册.md)、[Ventoy 方案](Ventoy/Ventoy-OpenCore-方案.md) 和 [长期维护规则](长期维护规则.md)。
