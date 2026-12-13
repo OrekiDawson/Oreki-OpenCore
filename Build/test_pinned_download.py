@@ -1,5 +1,6 @@
 """Regression tests for publishing and retrying pinned downloads."""
 import hashlib
+from http.client import IncompleteRead
 import importlib.util
 import io
 from pathlib import Path
@@ -13,6 +14,20 @@ spec.loader.exec_module(download)
 
 
 class PinnedDownloadTests(unittest.TestCase):
+    def test_interrupted_chunked_response_falls_back(self):
+        class InterruptedResponse(io.BytesIO):
+            def read(self, size=-1):
+                raise IncompleteRead(b"partial")
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            good = b"verified archive"
+            digest = hashlib.sha256(good).hexdigest()
+            with patch.object(download, "urlopen", side_effect=[InterruptedResponse(), io.BytesIO(good)]) as opener:
+                download.download_pinned(path, ["https://first.invalid", "https://second.invalid"], digest)
+            self.assertEqual(opener.call_count, 2)
+            self.assertEqual(path.read_bytes(), good)
+
     def test_corrupt_response_falls_back_before_publication(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "archive.zip"

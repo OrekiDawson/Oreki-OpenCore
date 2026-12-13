@@ -1,5 +1,6 @@
 """Publish an upstream archive only after its pinned SHA-256 matches."""
 import hashlib
+from http.client import IncompleteRead
 from pathlib import Path
 import shutil
 from urllib.request import Request, urlopen
@@ -28,7 +29,7 @@ def download_pinned(path, candidates, expected):
                 raise ValueError(f"Unexpected SHA-256: {path.name}")
             temporary.replace(path)
             return
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, IncompleteRead) as error:
             if index == len(candidates) - 1:
                 raise RuntimeError(f"No verified source for {path.name}") from error
             print(f"Source {index + 1} failed verification or download", flush=True)
