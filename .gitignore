@@ -9,4 +9,9 @@
 /rebuild-inputs/
 /USB-Root/
 /Release-EFI/
+/Release-EFI.build/
+/Build/efi-previous-*/
+/Build/build-previous-*/
+__pycache__/
+*.rom
 /Reports/recovery-SystemVersion.plist
