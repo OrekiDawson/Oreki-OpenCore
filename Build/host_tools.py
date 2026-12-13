@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat
 import subprocess
 import tempfile
 import zipfile
@@ -19,17 +20,27 @@ def 运行工具(目录, 名称, *参数):
     文件名 = {"OpenCore": "next-OpenCore.zip", "OpenCore-DEBUG": "OpenCore-DEBUG.zip"}[目录.name]
     来源 = json.loads(Path(__file__).with_name("upstream-sources.json").read_bytes())
     摘要 = next(项["sha256"] for 项 in 来源 if 项["archive"] == 文件名)
-    数据 = (目录.parent / 文件名).read_bytes()
+    标志 = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(目录.parent / 文件名, 标志), "rb") as 输入:
+        if not stat.S_ISREG(os.fstat(输入.fileno()).st_mode):
+            raise SystemExit(f"OpenCore 归档必须是普通文件 {文件名}")
+        数据 = 输入.read(32 * 1024 * 1024)
+        if 输入.read(1):
+            raise SystemExit(f"固定 OpenCore 归档异常过大 {文件名}")
     if hashlib.sha256(数据).hexdigest() != 摘要:
         raise SystemExit(f"OpenCore 归档校验失败 {文件名}")
     if 名称 not in ("macserial", "ocvalidate"):
         raise ValueError(名称)
-    with tempfile.TemporaryDirectory() as 临时目录, zipfile.ZipFile(io.BytesIO(数据)) as 归档:
+    临时根目录 = os.environ.get("OPENCORE_TOOL_TMPDIR") or None
+    with tempfile.TemporaryDirectory(dir=临时根目录) as 临时目录, zipfile.ZipFile(io.BytesIO(数据)) as 归档:
         工具 = Path(临时目录) / (名称 + 后缀)
         工具.write_bytes(归档.read(f"Utilities/{名称}/{工具.name}"))
         if os.name == "posix":
             工具.chmod(0o700)
-        return subprocess.run([工具, *参数], capture_output=True, text=True)
+        try:
+            return subprocess.run([工具.resolve(), *参数], capture_output=True, text=True)
+        except PermissionError as 错误:
+            raise SystemExit(f"无法启动 {名称}，请将 OPENCORE_TOOL_TMPDIR 指向可写且允许执行的可信目录") from 错误
 
 
 def 校验表():
