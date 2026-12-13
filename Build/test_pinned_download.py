@@ -16,6 +16,37 @@ spec.loader.exec_module(download)
 
 
 class PinnedDownloadTests(unittest.TestCase):
+    def test_locked_matching_cache_can_be_reused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            good = b"verified archive"
+
+            def publish_while_downloading(*args, **kwargs):
+                path.write_bytes(good)
+                return io.BytesIO(good)
+
+            with patch.object(download, "urlopen", side_effect=publish_while_downloading):
+                with patch.object(Path, "replace", side_effect=PermissionError("target is open")):
+                    download.download_pinned(path, ["https://source.invalid"], hashlib.sha256(good).hexdigest())
+            self.assertEqual(path.read_bytes(), good)
+            self.assertEqual(list(path.parent.glob("*.part")), [])
+
+    def test_locked_mismatching_cache_is_not_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "archive.zip"
+            good = b"verified archive"
+
+            def publish_wrong_content(*args, **kwargs):
+                path.write_bytes(b"different archive")
+                return io.BytesIO(good)
+
+            with patch.object(download, "urlopen", side_effect=publish_wrong_content):
+                with patch.object(Path, "replace", side_effect=PermissionError("target is open")):
+                    with self.assertRaises(RuntimeError):
+                        download.download_pinned(path, ["https://source.invalid"], hashlib.sha256(good).hexdigest())
+            self.assertEqual(path.read_bytes(), b"different archive")
+            self.assertEqual(list(path.parent.glob("*.part")), [])
+
     def test_parallel_downloads_have_distinct_temporary_files(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "archive.zip"

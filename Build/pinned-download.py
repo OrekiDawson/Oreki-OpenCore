@@ -30,7 +30,15 @@ def download_pinned(path, candidates, expected):
                     shutil.copyfileobj(response, output)
             if sha256(temporary) != expected:
                 raise ValueError(f"Unexpected SHA-256: {path.name}")
-            temporary.replace(path)
+            try:
+                temporary.replace(path)
+            except OSError:
+                try:
+                    published = sha256(path) == expected
+                except OSError:
+                    published = False
+                if not published:
+                    raise
             return
         except (OSError, ValueError, IncompleteRead) as error:
             if index == len(candidates) - 1:
