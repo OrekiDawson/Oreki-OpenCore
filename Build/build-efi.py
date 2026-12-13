@@ -8,9 +8,8 @@ import pathlib
 import plistlib
 import secrets
 import shutil
-import subprocess
 import uuid
-from host_tools import opencore_tool
+from host_tools import 运行工具
 
 BASE = pathlib.Path(__file__).resolve().parent
 DELIVERY = BASE.parent
@@ -82,8 +81,9 @@ existing = read_plist(existing_path)["PlatformInfo"]["Generic"] if existing_path
 identity_keys = ("MLB","ROM","SystemSerialNumber","SystemUUID")
 identity = {key: existing.get(key) for key in identity_keys}
 if not all(identity.values()) or identity["SystemUUID"] == "00000000-0000-0000-0000-000000000000":
-    macserial = opencore_tool(OPENCORE, "macserial")
-    line = subprocess.check_output([macserial,"-m","iMacPro1,1","-n","1"], text=True).strip()
+    result = 运行工具(OPENCORE, "macserial", "-m", "iMacPro1,1", "-n", "1")
+    result.check_returncode()
+    line = result.stdout.strip()
     serial, mlb = [x.strip() for x in line.split("|",1)]
     if len(serial) != 12 or len(mlb) != 17:
         raise SystemExit("Unexpected macserial output")
@@ -162,7 +162,7 @@ for name, comment in [("OpenRuntime.efi","Runtime services"), ("OpenHfsPlus.efi"
     config["UEFI"]["Drivers"].append(dict(Path=name, Enabled=True, Arguments="", Comment=comment, HideVerbose=False, LoadEarly=False))
 config_path = OC / "config.plist"
 config_path.write_bytes(plistlib.dumps(config, sort_keys=False))
-result = subprocess.run([opencore_tool(OPENCORE, "ocvalidate"), config_path], capture_output=True, text=True)
+result = 运行工具(OPENCORE, "ocvalidate", config_path)
 validation_output = (result.stdout + result.stderr).replace(str(config_path), "EFI.build/OC/config.plist")
 validation_output = validation_output.replace(str(DELIVERY), ".")
 (REPORTS / f"ocvalidate-{VARIANT}.txt").write_text(validation_output, encoding="utf-8")
