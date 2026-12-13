@@ -45,8 +45,11 @@ def 复核文件(目录, 版本):
         if 路径.is_symlink() or getattr(路径, "is_junction", lambda: False)():
             raise SystemExit("拒绝使用包含链接的 EFI")
         if 路径.is_file():
+            相对路径 = 路径.relative_to(目录).as_posix()
+            if 相对路径 not in 预期:
+                raise SystemExit("EFI 存在清单外文件")
             with 路径.open("rb") as 输入:
-                实际[路径.relative_to(目录).as_posix()] = hashlib.file_digest(输入, "sha256").hexdigest()
+                实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
         elif not 路径.is_dir():
             raise SystemExit("EFI 中存在特殊文件")
     if 实际 != 预期:
@@ -62,30 +65,37 @@ def 生成(版本, 目标, 固件):
     if 来源.resolve() != 来源:
         raise SystemExit("EFI 基线目录不能是链接")
     复核文件(来源, 版本)
-    配置 = plistlib.loads((来源 / "OC/config.plist").read_bytes())
-    脱敏 = copy.deepcopy(配置)
-    for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
-        del 脱敏["PlatformInfo"]["Generic"][键]
-    快照 = plistlib.loads((根目录 / "Profiles" / f"{版本}.sanitized.plist").read_bytes())
-    if plistlib.dumps(脱敏) != plistlib.dumps(快照):
-        raise SystemExit("基线配置已变化，请先核对原始 EFI")
-    if 固件 is None:
-        参数 = 配置["NVRAM"]["Add"][苹果]
-        参数["boot-args"] = (参数["boot-args"] + " -NRedOff").strip()
-    else:
-        配置["DeviceProperties"]["Add"].setdefault(核显, {})["ATY,bin_image"] = 读取固件(固件)
     目标.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=目标.parent) as 临时目录:
         候选 = Path(临时目录) / "EFI"
         shutil.copytree(来源, 候选, symlinks=True)
         复核文件(候选, 版本)
         文件 = 候选 / "OC/config.plist"
+        配置 = plistlib.loads(文件.read_bytes())
+        脱敏 = copy.deepcopy(配置)
+        for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
+            del 脱敏["PlatformInfo"]["Generic"][键]
+        快照 = plistlib.loads((根目录 / "Profiles" / f"{版本}.sanitized.plist").read_bytes())
+        if plistlib.dumps(脱敏) != plistlib.dumps(快照):
+            raise SystemExit("基线配置已变化，请先核对原始 EFI")
+        if 固件 is None:
+            参数 = 配置["NVRAM"]["Add"][苹果]
+            参数["boot-args"] = (参数["boot-args"] + " -NRedOff").strip()
+        else:
+            配置["DeviceProperties"]["Add"].setdefault(核显, {})["ATY,bin_image"] = 读取固件(固件)
         文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
         结果 = 运行工具(工具包, "ocvalidate", 文件)
         if 结果.returncode:
             raise SystemExit(结果.stdout + 结果.stderr)
         目标.mkdir(mode=0o700)
-        候选.rename(目标 / "EFI")
+        try:
+            候选.rename(目标 / "EFI")
+        except OSError:
+            try:
+                目标.rmdir()
+            except OSError:
+                pass
+            raise
     print(版本, "单变量 EFI 通过 ocvalidate", 目标)
 
 
