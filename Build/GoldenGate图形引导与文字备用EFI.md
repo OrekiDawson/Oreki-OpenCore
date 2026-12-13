@@ -2,6 +2,12 @@
 
 在本机私有目录构建，Windows 使用支持私有目录权限的 Python 3.12.4 或更高版本和 NTFS。按仓库 README 构建时，在准备依赖命令末尾加 --canopy，随后构建 DEBUG 和 RELEASE，运行 check-efi.py。只生成文字救援时无需该参数和图形资源。使用同一份 OREKI_REPORT_DIR 和独立的新输出目录。
 
+仅生成安装用文字救援 EFI 时，按 README 准备普通依赖并完成双构建与检查，跳过图形引导命令。以下示例生成 DEBUG，发布版将 DEBUG 改为 RELEASE 并选择另一个新目录。
+
+    python Build/生成NRed单变量测试EFI.py DEBUG Picker-EFI/RescueDebug --off
+
+同时生成图形与文字版本时，按上文带 --canopy 的方式准备依赖，完成双构建与检查后运行以下命令。
+
     python Build/生成图形引导.py Picker-EFI/Install
 
 每个版本在 GoldenGate/EFI 和 Text/EFI 中分别输出图形、文字选择器。安装模式沿用可进入 Recovery 的 -NRedOff，保留所有硬件配置。用相同版本的 ocvalidate 校验各副本。CI 使用独立身份，不写盘。禁止把含真实机器身份的 EFI 提交到仓库。

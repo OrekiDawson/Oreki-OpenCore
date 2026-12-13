@@ -1,5 +1,7 @@
 """从已有构建结果生成图形选择器和文字救援目录。"""
 import argparse
+import ctypes
+import os
 import plistlib
 import shutil
 import sys
@@ -67,6 +69,29 @@ def 配置图形(目录, 版本, 日常, 资源):
     return plistlib.loads(文件.read_bytes())
 
 
+def 发布新目录(工作, 输出):
+    if sys.platform == "win32":
+        工作.rename(输出)
+        return
+    # 同一文件系统上一次性发布，拒绝接管其他进程新建的空目录。
+    系统库 = ctypes.CDLL(None, use_errno=True)
+    源, 目标 = os.fsencode(工作), os.fsencode(输出)
+    if sys.platform == "linux" and hasattr(系统库, "renameat2"):
+        重命名 = 系统库.renameat2
+        重命名.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        参数 = (-100, 源, -100, 目标, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    elif sys.platform == "darwin" and hasattr(系统库, "renamex_np"):
+        重命名 = 系统库.renamex_np
+        重命名.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        参数 = (源, 目标, 4)  # RENAME_EXCL
+    else:
+        raise SystemExit("系统不支持独占发布目录")
+    重命名.restype = ctypes.c_int
+    if 重命名(*参数):
+        错误码 = ctypes.get_errno()
+        raise OSError(错误码, os.strerror(错误码), 输出)
+
+
 def 构建(输出, 固件):
     日常 = 固件 is not None
     if sys.platform == "win32" and sys.version_info < (3, 12, 4):
@@ -102,9 +127,7 @@ def 构建(输出, 固件):
             if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
                 raise SystemExit("启动参数与所选阶段不符")
             print(版本, "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
-        if 输出.is_symlink() or 输出.exists():
-            raise FileExistsError(输出)
-        工作.rename(输出)
+        发布新目录(工作, 输出)
 
 
 if __name__ == "__main__":
