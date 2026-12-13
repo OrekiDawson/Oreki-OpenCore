@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat
 import subprocess
 import tempfile
 import zipfile
@@ -19,7 +20,10 @@ def 运行工具(目录, 名称, *参数):
     文件名 = {"OpenCore": "next-OpenCore.zip", "OpenCore-DEBUG": "OpenCore-DEBUG.zip"}[目录.name]
     来源 = json.loads(Path(__file__).with_name("upstream-sources.json").read_bytes())
     摘要 = next(项["sha256"] for 项 in 来源 if 项["archive"] == 文件名)
-    with (目录.parent / 文件名).open("rb") as 输入:
+    标志 = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(目录.parent / 文件名, 标志), "rb") as 输入:
+        if not stat.S_ISREG(os.fstat(输入.fileno()).st_mode):
+            raise SystemExit(f"OpenCore 归档必须是普通文件 {文件名}")
         数据 = 输入.read(32 * 1024 * 1024)
         if 输入.read(1):
             raise SystemExit(f"固定 OpenCore 归档异常过大 {文件名}")
