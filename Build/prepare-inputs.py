@@ -4,7 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from urllib.request import urlretrieve
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 import zipfile
 import tempfile
 
@@ -33,7 +34,19 @@ for filename, (folder, url) in urls.items():
     path = stage/filename
     if not path.exists():
         tmp = path.with_suffix(".part")
-        urlretrieve(url,tmp)
+        candidates = [url]
+        if filename == "next-Noot.zip":
+            candidates.append("https://github.com/ChefKissInc/NootedRed/releases/download/v0.8.10/NootedRed-0.8.10-RELEASE.zip")
+        for index, candidate in enumerate(candidates):
+            print(f"Downloading {filename} from source {index + 1}", flush=True)
+            try:
+                request = Request(candidate, headers={"User-Agent": "Oreki-OpenCore-CI/1.0"})
+                with urlopen(request, timeout=90) as response, tmp.open("wb") as output:
+                    shutil.copyfileobj(response, output)
+                break
+            except HTTPError as error:
+                if error.code != 403 or index == len(candidates) - 1:
+                    raise
         tmp.replace(path)
     with path.open("rb") as source:
         if hashlib.file_digest(source,"sha256").hexdigest()!=digests[filename]:
