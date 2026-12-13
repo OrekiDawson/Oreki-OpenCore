@@ -19,7 +19,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        shell: pwsh
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,11 +27,13 @@ jobs:
           python-version: '3.12'
       - name: 初始化本次报告目录
         id: report_dir
+        shell: python {0}
         run: |
-          $path = Join-Path $env:RUNNER_TEMP ("oreki-ci-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
-          New-Item -ItemType Directory -Path $path -ErrorAction Stop | Out-Null
-          "OREKI_REPORT_DIR=$path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "path=$path" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          import os, tempfile
+          report = tempfile.mkdtemp(prefix="oreki-ci-", dir=os.environ["RUNNER_TEMP"])
+          for target, key in [("GITHUB_ENV", "OREKI_REPORT_DIR"), ("GITHUB_OUTPUT", "path")]:
+              with open(os.environ[target], "a", encoding="utf-8") as output:
+                  print(f"{key}={report}", file=output)
       - name: 缓存固定版本依赖
         uses: actions/cache@v4
         with:
@@ -53,7 +55,9 @@ jobs:
         run: python Build/build-efi.py rebuild-inputs --release
       - name: 核验 EFI
         id: verify
-        run: python Build/check-efi.py
+        run: |
+          python Build/check-efi.py
+          python Build/生成图形引导.py Picker-EFI/Install
       - name: 记录本次检查状态
         if: ${{ always() && steps.report_dir.outcome == 'success' }}
         env:
@@ -61,13 +65,15 @@ jobs:
           DEBUG_STATUS: ${{ steps.debug.outcome }}
           RELEASE_STATUS: ${{ steps.release.outcome }}
           VERIFY_STATUS: ${{ steps.verify.outcome }}
+        shell: python {0}
         run: |
-          New-Item -ItemType Directory -Force -Path $env:OREKI_REPORT_DIR | Out-Null
-          $status = @{ prepare=$env:PREPARE_STATUS; debug=$env:DEBUG_STATUS; release=$env:RELEASE_STATUS; verify=$env:VERIFY_STATUS }
-          $status | ConvertTo-Json | Set-Content -Encoding utf8 "$env:OREKI_REPORT_DIR/status.json"
-          foreach ($file in @('Build/upstream-sources.json','Build/pinned-inputs.json')) {
-            if (Test-Path $file) { Copy-Item $file $env:OREKI_REPORT_DIR }
-          }
+          import os, json, shutil, pathlib
+          report = pathlib.Path(os.environ["OREKI_REPORT_DIR"])
+          status = {k: os.environ[k.upper()+"_STATUS"] for k in ("prepare", "debug", "release", "verify")}
+          (report / "status.json").write_text(json.dumps(status), encoding="utf-8")
+          for name in ("Build/upstream-sources.json", "Build/pinned-inputs.json"):
+              if pathlib.Path(name).is_file():
+                  shutil.copyfile(name, report / pathlib.Path(name).name)
       - name: 保存脱敏检查报告
         if: ${{ always() && steps.report_dir.outcome == 'success' }}
         uses: actions/upload-artifact@v4

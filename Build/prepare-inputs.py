@@ -31,7 +31,10 @@ urls = {
  "BrcmPatchRAM-2.7.2-RELEASE.zip": ("BrcmPatchRAM", "https://github.com/acidanthera/BrcmPatchRAM/releases/download/2.7.2/BrcmPatchRAM-2.7.2-RELEASE.zip"),
  "AppleMCE.zip": ("AppleMCE", "https://github.com/acidanthera/bugtracker/files/3703498/AppleMCEReporterDisabler.kext.zip"),
 }
-digests = {a["archive"]:a["sha256"] for a in json.loads((base/"upstream-sources.json").read_text())}
+sources = json.loads((base/"upstream-sources.json").read_bytes())
+digests = {a["archive"]:a["sha256"] for a in sources}
+图形资源 = next(a for a in sources if a["archive"] == "OcBinaryData.zip")
+pinned_download.download_pinned(stage / 图形资源["archive"], [图形资源["source"]], 图形资源["sha256"])
 for filename, (folder, url) in urls.items():
     path = stage/filename
     candidates = [url]
