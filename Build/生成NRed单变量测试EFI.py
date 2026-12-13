@@ -2,6 +2,9 @@
 import argparse
 import copy
 import hashlib
+import json
+import os
+import stat
 from pathlib import Path
 import plistlib
 import shutil
@@ -15,7 +18,11 @@ from host_tools import 运行工具
 
 
 def 读取固件(文件):
-    数据 = 文件.read_bytes()
+    标志 = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(文件, 标志), "rb") as 输入:
+        if not stat.S_ISREG(os.fstat(输入.fileno()).st_mode):
+            raise SystemExit("请选择普通 ROM 文件")
+        数据 = 输入.read(65537)
     if not 512 <= len(数据) <= 65536 or 数据[:2] != b"\x55\xaa" or 数据[2] * 512 != len(数据) or sum(数据) % 256:
         raise SystemExit("ROM 长度、签名或校验和错误")
     表 = int.from_bytes(数据[0x48:0x4A], "little")
@@ -28,11 +35,33 @@ def 读取固件(文件):
     return 数据
 
 
+def 复核文件(目录, 版本):
+    报告 = Path(os.environ.get("OREKI_REPORT_DIR", 根目录 / "Reports")) / "artifact-checks.json"
+    if not 报告.is_file():
+        raise SystemExit("请先使用 check-efi.py 生成并保存本轮基线报告")
+    预期 = next(项["files"] for 项 in json.loads(报告.read_bytes()) if 项["variant"] == 版本)
+    实际 = {}
+    for 路径 in 目录.rglob("*"):
+        if 路径.is_symlink() or getattr(路径, "is_junction", lambda: False)():
+            raise SystemExit("拒绝使用包含链接的 EFI")
+        if 路径.is_file():
+            with 路径.open("rb") as 输入:
+                实际[路径.relative_to(目录).as_posix()] = hashlib.file_digest(输入, "sha256").hexdigest()
+        elif not 路径.is_dir():
+            raise SystemExit("EFI 中存在特殊文件")
+    if 实际 != 预期:
+        raise SystemExit("EFI 文件清单或摘要与本轮基线不符")
+
+
 def 生成(版本, 目标, 固件):
     来源 = 根目录 / ("USB-Root/EFI" if 版本 == "DEBUG" else "Release-EFI")
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
-    if 目标.exists() or 目标.is_symlink() or 目标.resolve().is_relative_to(来源.resolve()):
+    if 目标.exists() or 目标.is_symlink() or any(目标.resolve().is_relative_to((根目录 / 路径).resolve())
+                                        for 路径 in ("USB-Root/EFI", "Release-EFI")):
         raise SystemExit("请在来源目录外指定新的目标目录")
+    if 来源.resolve() != 来源:
+        raise SystemExit("EFI 基线目录不能是链接")
+    复核文件(来源, 版本)
     配置 = plistlib.loads((来源 / "OC/config.plist").read_bytes())
     脱敏 = copy.deepcopy(配置)
     for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
@@ -48,13 +77,15 @@ def 生成(版本, 目标, 固件):
     目标.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=目标.parent) as 临时目录:
         候选 = Path(临时目录) / "EFI"
-        shutil.copytree(来源, 候选)
+        shutil.copytree(来源, 候选, symlinks=True)
+        复核文件(候选, 版本)
         文件 = 候选 / "OC/config.plist"
         文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
         结果 = 运行工具(工具包, "ocvalidate", 文件)
         if 结果.returncode:
             raise SystemExit(结果.stdout + 结果.stderr)
-        候选.rename(目标)
+        目标.mkdir(mode=0o700)
+        候选.rename(目标 / "EFI")
     print(版本, "单变量 EFI 通过 ocvalidate", 目标)
 
 
