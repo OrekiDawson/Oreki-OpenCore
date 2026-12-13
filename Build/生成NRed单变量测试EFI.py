@@ -63,10 +63,20 @@ def 复核文件(目录, 基线):
                         raise SystemExit("请用新版 check-efi.py 生成带有配置长度的基线报告")
                     if os.fstat(输入.fileno()).st_size != 长度:
                         raise SystemExit("配置长度与基线不符")
-                    配置数据 = 输入.read(长度)
-                    if len(配置数据) != 长度 or 输入.read(1):
-                        raise SystemExit("读取期间配置长度已变化")
-                    实际[相对路径] = hashlib.sha256(配置数据).hexdigest()
+                    with tempfile.SpooledTemporaryFile(max_size=1024*1024) as 副本:
+                        摘要 = hashlib.sha256()
+                        while 长度:
+                            块 = 输入.read(min(长度, 65536))
+                            if not 块:
+                                raise SystemExit("读取期间配置被截断")
+                            副本.write(块)
+                            摘要.update(块)
+                            长度 -= len(块)
+                        实际[相对路径] = 摘要.hexdigest()
+                        if 输入.read(1) or 实际[相对路径] != 预期[相对路径]:
+                            raise SystemExit("配置内容与基线不符")
+                        副本.seek(0)
+                        配置数据 = 副本.read()
                 else:
                     实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
         elif not 路径.is_dir():

@@ -8,8 +8,8 @@ configs = {}
 for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
     e=base/loc
     oc=e/"OC"
-    config_data=(oc/"config.plist").read_bytes()
-    p=plistlib.loads(config_data)
+    配置字节=(oc/"config.plist").read_bytes()
+    p=plistlib.loads(配置字节)
     configs[variant] = p
     assert (e/"BOOT/BOOTx64.efi").read_bytes()[:2]==b"MZ"
     assert (oc/"OpenCore.efi").read_bytes()[:2]==b"MZ"
@@ -61,16 +61,22 @@ for loc, variant in (("USB-Root/EFI","DEBUG"),("Release-EFI","RELEASE")):
         rel = name["Path"]
         assert sha(oc/"ACPI"/rel) == pins["aml/"+rel]
     assert sha(oc/"Kexts/UTBMap.kext/Contents/Info.plist") == pins["UTBWin/UTBMap.kext/Contents/Info.plist"]
+    文件摘要 = {}
+    for 文件 in sorted(e.rglob("*")):
+        if 文件.is_file():
+            with 文件.open("rb") as 输入:
+                文件摘要[文件.relative_to(e).as_posix()] = hashlib.file_digest(输入, "sha256").hexdigest()
+    if 文件摘要.get("OC/config.plist") != hashlib.sha256(配置字节).hexdigest():
+        raise SystemExit("验收期间 EFI 配置被替换或移走，请在构建结束后重新校验")
     checks.append(dict(
-        variant=variant, core_count=6, config_bytes=len(config_data),
+        variant=variant, core_count=6, config_bytes=len(配置字节),
         cpu_replacements=[a["Replace"].hex() for a in patch],
         usb_ports={k:len(v) for k,v in ports.items()},
         internal_bluetooth=dict(controller="PTXH", port=9, connector=255),
         kexts=[dict(bundle=a["BundlePath"],enabled=a["Enabled"],order=i) for i,a in enumerate(p["Kernel"]["Add"])],
         matched_bt_personalities=evidence,
         booter={k:p["Booter"]["Quirks"][k] for k in ("SetupVirtualMap","SyncRuntimePermissions","RebuildAppleMemoryMap","EnableWriteUnprotector","ResizeAppleGpuBars")},
-        files={f.relative_to(e).as_posix():hashlib.sha256(config_data).hexdigest() if f==oc/"config.plist" else sha(f)
-               for f in sorted(e.rglob("*")) if f.is_file()},
+        files=文件摘要,
     ))
 debug = configs["DEBUG"]
 release = configs["RELEASE"]
