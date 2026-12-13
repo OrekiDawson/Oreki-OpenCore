@@ -8,8 +8,8 @@ import pathlib
 import plistlib
 import secrets
 import shutil
-import subprocess
 import uuid
+from host_tools import 运行工具
 
 BASE = pathlib.Path(__file__).resolve().parent
 DELIVERY = BASE.parent
@@ -74,7 +74,6 @@ for rel, expected in pins.items():
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise SystemExit(f"Pinned input SHA-256 mismatch: {rel}")
 
-macserial = OPENCORE / "Utilities/macserial/macserial.exe"
 existing_path = FINAL / "OC/config.plist"
 if not existing_path.exists():
     existing_path = DELIVERY / "USB-Root/EFI/OC/config.plist"
@@ -82,8 +81,10 @@ existing = read_plist(existing_path)["PlatformInfo"]["Generic"] if existing_path
 identity_keys = ("MLB","ROM","SystemSerialNumber","SystemUUID")
 identity = {key: existing.get(key) for key in identity_keys}
 if not all(identity.values()) or identity["SystemUUID"] == "00000000-0000-0000-0000-000000000000":
-    line = subprocess.check_output([macserial,"-m","iMacPro1,1","-n","1"], text=True).strip()
-    serial, mlb = [x.strip() for x in line.split("|",1)]
+    身份生成结果 = 运行工具(OPENCORE, "macserial", "-m", "iMacPro1,1", "-n", "1")
+    身份生成结果.check_returncode()
+    身份输出 = 身份生成结果.stdout.strip()
+    serial, mlb = [x.strip() for x in 身份输出.split("|",1)]
     if len(serial) != 12 or len(mlb) != 17:
         raise SystemExit("Unexpected macserial output")
     rom = bytes([secrets.randbits(8) & 0xFC | 0x02]) + secrets.token_bytes(5)
@@ -161,11 +162,11 @@ for name, comment in [("OpenRuntime.efi","Runtime services"), ("OpenHfsPlus.efi"
     config["UEFI"]["Drivers"].append(dict(Path=name, Enabled=True, Arguments="", Comment=comment, HideVerbose=False, LoadEarly=False))
 config_path = OC / "config.plist"
 config_path.write_bytes(plistlib.dumps(config, sort_keys=False))
-result = subprocess.run([OPENCORE / "Utilities/ocvalidate/ocvalidate.exe", config_path], capture_output=True, text=True)
-validation_output = (result.stdout + result.stderr).replace(str(config_path), "EFI.build/OC/config.plist")
+校验结果 = 运行工具(OPENCORE, "ocvalidate", config_path)
+validation_output = (校验结果.stdout + 校验结果.stderr).replace(str(config_path), "EFI.build/OC/config.plist")
 validation_output = validation_output.replace(str(DELIVERY), ".")
 (REPORTS / f"ocvalidate-{VARIANT}.txt").write_text(validation_output, encoding="utf-8")
-if result.returncode:
+if 校验结果.returncode:
     raise SystemExit(validation_output)
 if FINAL.exists():
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
