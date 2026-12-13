@@ -41,6 +41,7 @@ def 复核文件(目录, 版本):
         raise SystemExit("请先使用 check-efi.py 生成并保存本轮基线报告")
     预期 = next(项["files"] for 项 in json.loads(报告.read_bytes()) if 项["variant"] == 版本)
     实际 = {}
+    配置数据 = None
     for 路径 in 目录.rglob("*"):
         if 路径.is_symlink() or getattr(路径, "is_junction", lambda: False)():
             raise SystemExit("拒绝使用包含链接的 EFI")
@@ -48,16 +49,26 @@ def 复核文件(目录, 版本):
             相对路径 = 路径.relative_to(目录).as_posix()
             if 相对路径 not in 预期:
                 raise SystemExit("EFI 存在清单外文件")
-            with 路径.open("rb") as 输入:
-                实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
+            标志 = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+            with os.fdopen(os.open(路径, 标志), "rb") as 输入:
+                if not stat.S_ISREG(os.fstat(输入.fileno()).st_mode):
+                    raise SystemExit("EFI 中存在特殊文件")
+                if 相对路径 == "OC/config.plist":
+                    配置数据 = 输入.read(1024 * 1024)
+                    if 输入.read(1):
+                        raise SystemExit("超出本机基线配置大小限制")
+                    实际[相对路径] = hashlib.sha256(配置数据).hexdigest()
+                else:
+                    实际[相对路径] = hashlib.file_digest(输入, "sha256").hexdigest()
         elif not 路径.is_dir():
             raise SystemExit("EFI 中存在特殊文件")
-    if 实际 != 预期:
+    if 实际 != 预期 or 配置数据 is None:
         raise SystemExit("EFI 文件清单或摘要与本轮基线不符")
+    return 配置数据
 
 
-def 核验配置(文件, 版本):
-    配置 = plistlib.loads(文件.read_bytes())
+def 核验配置(配置数据, 版本):
+    配置 = plistlib.loads(配置数据)
     脱敏 = copy.deepcopy(配置)
     for 键 in ("MLB", "ROM", "SystemSerialNumber", "SystemUUID"):
         del 脱敏["PlatformInfo"]["Generic"][键]
@@ -75,15 +86,13 @@ def 生成(版本, 目标, 固件):
         raise SystemExit("请在来源目录外指定新的目标目录")
     if 来源.resolve() != 来源:
         raise SystemExit("EFI 基线目录不能是链接")
-    复核文件(来源, 版本)
-    核验配置(来源 / "OC/config.plist", 版本)
+    核验配置(复核文件(来源, 版本), 版本)
     目标.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=目标.parent) as 临时目录:
         候选 = Path(临时目录) / "EFI"
         shutil.copytree(来源, 候选, symlinks=True)
-        复核文件(候选, 版本)
         文件 = 候选 / "OC/config.plist"
-        配置 = 核验配置(文件, 版本)
+        配置 = 核验配置(复核文件(候选, 版本), 版本)
         if 固件 is None:
             参数 = 配置["NVRAM"]["Add"][苹果]
             参数["boot-args"] = (参数["boot-args"] + " -NRedOff").strip()
