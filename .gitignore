@@ -1,0 +1,12 @@
+**/config.plist
+**/BaseSystem.dmg
+**/BaseSystem.chunklist
+*.pkg
+*.img
+*.zip
+*.log
+*.key
+/rebuild-inputs/
+/USB-Root/
+/Release-EFI/
+/Reports/recovery-SystemVersion.plist

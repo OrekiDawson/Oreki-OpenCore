@@ -1,0 +1,5 @@
+
+NOTE: This version of ocvalidate is only compatible with OpenCore version 1.0.8!
+
+
+Completed validating C:\Users\Oreki\Documents\Codex\2026-12-12\vmware-oreki-freebsd-freebsd-15-kde\outputs\Oreki-OpenCore-Sequoia\USB-Root\EFI.build\OC\config.plist in 1 ms. No issues found.

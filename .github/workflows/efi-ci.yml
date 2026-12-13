@@ -1,0 +1,48 @@
+name: OpenCore 确定性检查
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: efi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 缓存固定版本依赖
+        uses: actions/cache@v4
+        with:
+          path: rebuild-inputs
+          key: efi-inputs-${{ runner.os }}-${{ hashFiles('Build/upstream-sources.json', 'Build/pinned-inputs.json') }}
+      - name: 检查文本编码
+        run: python Build/check-git-text.py
+      - name: 校验并准备依赖
+        run: python Build/prepare-inputs.py rebuild-inputs
+      - name: 构建调试版
+        run: python Build/build-efi.py rebuild-inputs
+      - name: 构建发布版
+        run: python Build/build-efi.py rebuild-inputs --release
+      - name: 核验 EFI
+        run: python Build/check-efi.py
+      - name: 保存脱敏检查报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencore-ci-reports
+          if-no-files-found: error
+          path: |
+            Reports/ocvalidate-DEBUG.txt
+            Reports/ocvalidate-RELEASE.txt
+            Reports/artifact-checks.json
+            Reports/kext-versions-DEBUG.json
+            Reports/kext-versions-RELEASE.json
+            Build/upstream-sources.json
+            Build/pinned-inputs.json

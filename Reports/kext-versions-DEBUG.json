@@ -1,0 +1,14 @@
+{
+  "Lilu.kext": "1.7.2",
+  "VirtualSMC.kext": "1.3.8",
+  "AppleMCEReporterDisabler.kext": "1.2",
+  "NootedRed.kext": "0.8.10",
+  "AppleALC.kext": "1.9.8",
+  "LucyRTL8125Ethernet.kext": "1.2.400",
+  "itlwm.kext": "2.3.0",
+  "USBToolBox.kext": "1.2.0",
+  "UTBMap.kext": "1.1",
+  "IntelBluetoothFirmware.kext": "2.4.0",
+  "IntelBTPatcher.kext": "2.4.0",
+  "BlueToolFixup.kext": "2.7.2"
+}
