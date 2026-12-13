@@ -17,6 +17,8 @@ jobs:
       matrix:
         os: [windows-2022, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     defaults:
       run:
         shell: bash
