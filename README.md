@@ -1,6 +1,6 @@
 # Oreki-OpenCore
 
-本仓库存放 Oreki-Desktop 的 OpenCore 配置、构建和验收记录。目标是 Ryzen 5 5600G、iMacPro1,1 和 macOS Sequoia 15。设备标识及 Apple 安装介质不进入 Git。
+本仓库存放 Oreki 的 OpenCore 配置、构建和验收记录。目标是 macOS Sequoia 15。设备标识及 Apple 安装介质不进入 Git。
 
 在 Windows、Linux 或 macOS x86_64 中，从仓库根目录用 Python 3.11 及以上版本准备并核验两套 EFI。若系统使用 python3，请替换下面的 python。
 
