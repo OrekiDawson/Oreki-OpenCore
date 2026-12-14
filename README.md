@@ -1,18 +1,18 @@
 # Oreki-OpenCore
 
-基于 AMD Ryzen 5 5600G 的 macOS Sequoia 实机适配项目，由 [Oreki](https://github.com/OrekiDawson) 维护。
+这是我的 AMD 桌面电脑的 OpenCore 配置，也是我让 macOS 在这台电脑上逐步稳定运行的实验记录。
 
-目标是在保留 Ubuntu 独立引导和用户数据的前提下，让 macOS 在 AMD 桌面平台上稳定、流畅地运行，并提供可复现的 EFI 构建及实机研究记录。
+我希望保留原有的 Ubuntu 环境，同时让 macOS 成为真正可以日常使用的系统，而不只是成功点亮桌面。这里公开我使用的配置、构建方法，以及每次有价值的实机实验。
 
 [下载预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
 
-## 项目状态
+## 目前做到哪里了
 
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 已发布。当前仍为研究预览阶段，并非日常使用的稳定版本。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
 
-## 硬件配置
+## 我的硬件
 
 | 部件 | 配置 |
 | --- | --- |
@@ -27,7 +27,7 @@
 | 无线网卡 | Intel AX200 |
 | SMBIOS | iMacPro1,1 |
 
-## 兼容性
+## 哪些功能可以用了
 
 以下状态以 [J 版实机报告](Reports/首次桌面.md) 为基线，不代表其他硬件或后续实验版本的结果。
 
@@ -46,7 +46,7 @@
 | NVRAM、音频、睡眠、关机重启 | 待验收 | 不视为已支持 |
 | Apple 生态服务 | 待验收 | 非当前核心目标 |
 
-## 版本路线
+## 接下来要做什么
 
 | 版本 | 目标 | 状态 |
 | --- | --- | --- |
@@ -56,7 +56,7 @@
 | v0.4.0 | ACPI、PCIe 与启动性能 | 计划 |
 | 后续 | 硬件兼容性与稳定性 | 持续研究 |
 
-## 下载与使用
+## 如果你也想尝试
 
 从 [Releases](https://github.com/OrekiDawson/Oreki-OpenCore/releases) 获取预览产物，阅读[安装手册](安装手册.md)及[Ventoy 引导方案](Ventoy/Ventoy-OpenCore-方案.md)。
 
@@ -64,17 +64,18 @@ EFI 针对上述实机配置，不保证其他设备兼容。部署前必须备�
 
 仓库不分发 Apple 安装介质、真实设备身份或私有 EFI。
 
-## 开发与研究
+## 构建与实验记录
 
 支持 Windows、Linux 和 macOS x86_64 上使用 Python 3.11 及以上版本构建。详细流程见 [EFI 构建与校验](Build/构建与校验.md)。
 
 - [首次桌面及历史诊断](Reports/首次桌面.md)
 - [全部研究记录](Reports/)
-- [项目任务书](任务书.md)
-- [长期维护规则](AGENTS.md)
 
 ## 致谢
 
-感谢 [OpenCore](https://github.com/acidanthera/OpenCorePkg)、[Lilu](https://github.com/acidanthera/Lilu)、[VirtualSMC](https://github.com/acidanthera/VirtualSMC)、[NootedRed](https://github.com/ChefKissInc/NootedRed)、[USBToolBox](https://github.com/USBToolBox/tool) 及相关开源项目的开发者。
+这个项目离不开开源社区。感谢 [OpenCore](https://github.com/acidanthera/OpenCorePkg)、[Lilu](https://github.com/acidanthera/Lilu)、[VirtualSMC](https://github.com/acidanthera/VirtualSMC)、[NootedRed](https://github.com/ChefKissInc/NootedRed)、[USBToolBox](https://github.com/USBToolBox/tool) 及相关开源项目的开发者。
 
 本项目与 Apple 无官方关联。各上游组件遵循其各自的许可协议。
+
+维护者：[Oreki](https://github.com/OrekiDawson)
+
