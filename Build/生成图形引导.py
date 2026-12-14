@@ -107,6 +107,26 @@ def 首启配置(文件, 版本, 配置, 实验):
             Arch="x86_64", Comment="G - SATA ATAPI",
             Enabled=True, Identifier="com.apple.iokit.IOAHCISerialATAPI",
             MinKernel="24.0.0", MaxKernel="24.99.99", Strategy="Disable"))
+    elif 实验 == "H":
+        # 仅在 H 版图形引导中，允许 NVMeFix 以默认策略处理第三方控制器。
+        列表 = 配置["Kernel"]["Add"]
+        if not any(项["BundlePath"] == "Lilu.kext" and 项["Enabled"] for 项 in 列表):
+            raise SystemExit("NVMeFix 需要先启用 Lilu")
+        目录 = 文件.parent / "Kexts/NVMeFix.kext"
+        目录.mkdir()
+        with 固定归档(根目录 / "rebuild-inputs", f"NVMeFix-1.1.4-{版本}.zip") as 包:
+            for 路径 in ("Contents/Info.plist", "Contents/MacOS/NVMeFix"):
+                内容 = 包.read("NVMeFix.kext/" + 路径)
+                目标 = 目录 / 路径
+                目标.parent.mkdir(parents=True, exist_ok=True)
+                目标.write_bytes(内容)
+                if 目标.read_bytes() != 内容:
+                    raise SystemExit("NVMeFix 回读不符")
+        列表.append(dict(Arch="x86_64", BundlePath="NVMeFix.kext", Comment="H - NVMeFix",
+                       Enabled=True, ExecutablePath="Contents/MacOS/NVMeFix", MaxKernel="24.99.99",
+                       MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
+        if 版本 == "DEBUG":
+            参数["boot-args"] += " -nvmefdbg"
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -158,7 +178,7 @@ if __name__ == "__main__":
     解析器 = argparse.ArgumentParser(description=__doc__)
     解析器.add_argument("output", type=Path)
     模式 = 解析器.add_mutually_exclusive_group()
-    模式.add_argument("--first-boot", choices=("E", "F", "G"), help="生成首启实验图形 EFI，保留文字救援")
+    模式.add_argument("--first-boot", choices=("E", "F", "G", "H"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     参数 = 解析器.parse_args()
     构建(参数.output, 参数.daily_vbios, 参数.first_boot)

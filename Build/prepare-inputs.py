@@ -15,6 +15,7 @@ spec.loader.exec_module(pinned_download)
 parser = argparse.ArgumentParser()
 parser.add_argument("staging", type=Path)
 parser.add_argument("--canopy", action="store_true", help="准备 OpenCanopy 所需官方资源")
+parser.add_argument("--nvmefix", action="store_true", help="准备 H 的两套固定 NVMeFix 归档")
 options = parser.parse_args()
 stage = options.staging.resolve()
 stage.mkdir(parents=True, exist_ok=True)
@@ -34,6 +35,11 @@ urls = {
 }
 sources = json.loads((base/"upstream-sources.json").read_bytes())
 digests = {a["archive"]:a["sha256"] for a in sources}
+if options.nvmefix:
+    for 版本 in ("DEBUG", "RELEASE"):
+        文件名 = f"NVMeFix-1.1.4-{版本}.zip"
+        固定源 = next(a for a in sources if a["archive"] == 文件名)
+        pinned_download.download_pinned(stage / 文件名, [固定源["source"]], 固定源["sha256"])
 if options.canopy:
     图形资源 = next(a for a in sources if a["archive"] == "OcBinaryData.zip")
     pinned_download.download_pinned(stage / 图形资源["archive"], [图形资源["source"]], 图形资源["sha256"])

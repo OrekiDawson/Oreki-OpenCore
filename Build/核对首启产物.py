@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from host_tools import 固定归档
 from 生成NRed单变量测试EFI import 根目录, 苹果
 
 
@@ -31,7 +32,7 @@ def 核对():
     目录 = 根目录 / "Picker-EFI"
     安装 = 目录 / "Install"
     原始 = 清单(安装)
-    for 代号 in ("E", "F", "G"):
+    for 代号 in ("E", "F", "G", "H"):
         预期 = 原始.copy()
         for 版本 in ("DEBUG", "RELEASE"):
             路径 = Path(版本) / "GoldenGate/EFI/OC/config.plist"
@@ -43,6 +44,16 @@ def 核对():
                     "Arch": "x86_64", "Comment": "G - SATA ATAPI",
                     "Enabled": True, "Identifier": "com.apple.iokit.IOAHCISerialATAPI",
                     "MinKernel": "24.0.0", "MaxKernel": "24.99.99", "Strategy": "Disable"})
+            if 代号 == "H":
+                配置["Kernel"]["Add"].append({
+                    "Arch": "x86_64", "BundlePath": "NVMeFix.kext", "Comment": "H - NVMeFix",
+                    "Enabled": True, "ExecutablePath": "Contents/MacOS/NVMeFix", "MaxKernel": "24.99.99",
+                    "MinKernel": "24.0.0", "PlistPath": "Contents/Info.plist"})
+                if 版本 == "DEBUG":
+                    配置["NVRAM"]["Add"][苹果]["boot-args"] += " -nvmefdbg"
+                with 固定归档(根目录 / "rebuild-inputs", f"NVMeFix-1.1.4-{版本}.zip") as 包:
+                    for 名称 in ("NVMeFix.kext/Contents/Info.plist", "NVMeFix.kext/Contents/MacOS/NVMeFix"):
+                        预期[路径.parent / "Kexts" / 名称] = hashlib.sha256(包.read(名称)).digest()
             预期[路径] = hashlib.sha256(plistlib.dumps(配置, sort_keys=False)).digest()
         with tempfile.TemporaryDirectory(dir=目录) as 临时:
             输出 = Path(临时) / 代号
