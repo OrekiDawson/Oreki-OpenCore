@@ -32,7 +32,7 @@ def 核对():
     目录 = 根目录 / "Picker-EFI"
     安装 = 目录 / "Install"
     原始 = 清单(安装)
-    for 代号 in ("E", "F", "G", "H", "I"):
+    for 代号 in ("E", "F", "G", "H", "I", "J"):
         预期 = 原始.copy()
         for 版本 in ("DEBUG", "RELEASE"):
             路径 = Path(版本) / "GoldenGate/EFI/OC/config.plist"
@@ -54,7 +54,10 @@ def 核对():
                 with 固定归档(根目录 / "rebuild-inputs", f"NVMeFix-1.1.4-{版本}.zip") as 包:
                     for 名称 in ("NVMeFix.kext/Contents/Info.plist", "NVMeFix.kext/Contents/MacOS/NVMeFix"):
                         预期[路径.parent / "Kexts" / 名称] = hashlib.sha256(包.read(名称)).digest()
-            if 代号 == "I":
+            if 代号 == "J":
+                配置["NVRAM"]["Add"][苹果]["boot-args"] = (
+                    "-v keepsyms=1 debug=0x100 -NRedOff" if 版本 == "DEBUG" else "-NRedOff")
+            if 代号 in ("I", "J"):
                 for 项 in 配置["Kernel"]["Add"]:
                     if 项["BundlePath"] in ("itlwm.kext", "IntelBluetoothFirmware.kext",
                                                "IntelBTPatcher.kext", "BlueToolFixup.kext"):
