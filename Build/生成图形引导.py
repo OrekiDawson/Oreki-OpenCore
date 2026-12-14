@@ -101,6 +101,12 @@ def 首启配置(文件, 版本, 配置, 实验):
     参数["boot-args"] = 预期
     if 实验 == "F":
         配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0
+    elif 实验 == "G":
+        # 本机 SATA 只连接 DVD 光驱。维持 E 的 NVMe、AHCI 和默认 TRIM。
+        配置["Kernel"]["Block"].append(dict(
+            Arch="x86_64", Comment="G - isolate SATA ATAPI optical drive on Sequoia",
+            Enabled=True, Identifier="com.apple.iokit.IOAHCISerialATAPI",
+            MinKernel="24.0.0", MaxKernel="24.99.99", Strategy="Disable"))
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -152,7 +158,7 @@ if __name__ == "__main__":
     解析器 = argparse.ArgumentParser(description=__doc__)
     解析器.add_argument("output", type=Path)
     模式 = 解析器.add_mutually_exclusive_group()
-    模式.add_argument("--first-boot", choices=("E", "F"), help="重现实机 E 或 F 的图形 EFI，保留文字救援")
+    模式.add_argument("--first-boot", choices=("E", "F", "G"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     参数 = 解析器.parse_args()
     构建(参数.output, 参数.daily_vbios, 参数.first_boot)
