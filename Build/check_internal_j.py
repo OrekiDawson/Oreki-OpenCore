@@ -8,6 +8,7 @@ import json
 from pathlib import Path, PurePosixPath
 import plistlib
 import stat
+import sys
 import zipfile
 
 # v0.1.0-pre.1 的 J-EFI.sha256 文件本身的 SHA-256。
@@ -54,6 +55,17 @@ def regular(parent, name):
         yield f
 
 
+def 挂载标识(句柄):
+    if sys.platform == 'linux':
+        # 同一设备上的 bind mount 也会有独立的挂载编号。
+        for 行 in Path(f'/proc/self/fdinfo/{句柄}').read_bytes().splitlines():
+            if 行.startswith(b'mnt_id:'):
+                return int(行.split()[1])
+        raise ValueError('无法识别 Linux 挂载编号')
+    require(sys.platform == 'darwin', '只支持 macOS 和 Linux')
+    return os.fstat(句柄).st_dev
+
+
 def scan(root, expected=None, expected_dirs=None):
     files, dirs, config = {}, set(), None
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -64,11 +76,13 @@ def scan(root, expected=None, expected_dirs=None):
             key = 路径前缀 + name
             require('\n' not in name and '\r' not in name, '路径含换行符')
             info = os.stat(name, dir_fd=父目录句柄, follow_symlinks=False)
+            require(info.st_dev == 根设备, '拒绝跨设备的子项')
             if stat.S_ISDIR(info.st_mode):
                 require(expected_dirs is None or key in expected_dirs, '发现清单外目录')
                 require(key.count('/') < 16, '超过 J 目录深度限制')
                 fd = os.open(name, flags, dir_fd=父目录句柄)
                 try:
+                    require(挂载标识(fd) == 根挂载, '拒绝嵌套挂载')
                     require(os.path.samestat(info, os.fstat(fd)), '目录已被替换')
                     dirs.add(key)
                     遍历目录(fd, key + '/', 读取内容)
@@ -81,6 +95,7 @@ def scan(root, expected=None, expected_dirs=None):
                 files[key] = None
                 continue
             with regular(父目录句柄, name) as f:
+                require(挂载标识(f.fileno()) == 根挂载, '拒绝挂载的文件')
                 require(os.path.samestat(info, os.fstat(f.fileno())), '文件已被替换')
                 if key == 'OC/config.plist':
                     config = f.read(1024 * 1024 + 1)
@@ -93,14 +108,19 @@ def scan(root, expected=None, expected_dirs=None):
                     files[key] = sha.hexdigest()
 
     with open_dir(root) as base:
+        根设备 = os.fstat(base).st_dev
+        根挂载 = 挂载标识(base)
         遍历目录(base, '', False)
         if expected is not None:
             require(files.keys() == expected.keys() and dirs == expected_dirs, '目标路径不符')
         else:
             require(len(files) == 91 and dirs == parents(files) | {'OC/Tools'}, 'J 源路径数量或目录不符')
+        预检路径, expected_dirs = set(files), set(dirs)
+        expected = dict.fromkeys(预检路径)
         files.clear()
         dirs.clear()
         遍历目录(base, '', True)
+        require(files.keys() == 预检路径 and dirs == expected_dirs, '核对期间路径发生变化')
     return files, dirs, config
 
 
