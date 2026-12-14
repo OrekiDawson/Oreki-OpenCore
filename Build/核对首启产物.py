@@ -31,13 +31,18 @@ def 核对():
     目录 = 根目录 / "Picker-EFI"
     安装 = 目录 / "Install"
     原始 = 清单(安装)
-    for 代号 in ("E", "F"):
+    for 代号 in ("E", "F", "G"):
         预期 = 原始.copy()
         for 版本 in ("DEBUG", "RELEASE"):
             路径 = Path(版本) / "GoldenGate/EFI/OC/config.plist"
             配置 = plistlib.loads((安装 / 路径).read_bytes())
             配置["NVRAM"]["Add"][苹果]["boot-args"] = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
             配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0 if 代号 == "F" else -1
+            if 代号 == "G":
+                配置["Kernel"]["Block"].append({
+                    "Arch": "x86_64", "Comment": "G - SATA ATAPI",
+                    "Enabled": True, "Identifier": "com.apple.iokit.IOAHCISerialATAPI",
+                    "MinKernel": "24.0.0", "MaxKernel": "24.99.99", "Strategy": "Disable"})
             预期[路径] = hashlib.sha256(plistlib.dumps(配置, sort_keys=False)).digest()
         with tempfile.TemporaryDirectory(dir=目录) as 临时:
             输出 = Path(临时) / 代号
