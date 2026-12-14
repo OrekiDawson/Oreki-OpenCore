@@ -56,37 +56,50 @@ def regular(parent, name):
 
 def scan(root, expected=None, expected_dirs=None):
     files, dirs, config = {}, set(), None
-    with open_dir(root) as base, ExitStack() as stack:
-        pending = [('', base)]
-        while pending:
-            prefix, parent = pending.pop()
-            for name in os.listdir(parent):
-                key = prefix + name
-                require('\n' not in name and '\r' not in name, '路径含换行符')
-                info = os.stat(name, dir_fd=parent, follow_symlinks=False)
-                if stat.S_ISDIR(info.st_mode):
-                    require(expected_dirs is None or key in expected_dirs, '发现清单外目录')
-                    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
-                    stack.callback(os.close, fd)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+    def visit(parent, prefix, read):
+        nonlocal config
+        for name in os.listdir(parent):
+            key = prefix + name
+            require('\n' not in name and '\r' not in name, '路径含换行符')
+            info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            if stat.S_ISDIR(info.st_mode):
+                require(expected_dirs is None or key in expected_dirs, '发现清单外目录')
+                require(key.count('/') < 16, '超过 J 目录深度限制')
+                fd = os.open(name, flags, dir_fd=parent)
+                try:
+                    require(os.path.samestat(info, os.fstat(fd)), '目录已被替换')
                     dirs.add(key)
-                    pending.append((key + '/', fd))
-                else:
-                    require(stat.S_ISREG(info.st_mode), '拒绝链接和特殊文件')
-                    require(expected is None or key in expected, '发现清单外文件')
-                    files[key] = parent, name, info
-        if expected is not None:
-            require(files.keys() == expected.keys() and dirs == expected_dirs, '目标路径不符')
-        result = {}
-        for key, (parent, name, info) in files.items():
+                    visit(fd, key + '/', read)
+                finally:
+                    os.close(fd)
+                continue
+            require(stat.S_ISREG(info.st_mode), '拒绝链接和特殊文件')
+            require(expected is None or key in expected, '发现清单外文件')
+            if not read:
+                files[key] = None
+                continue
             with regular(parent, name) as f:
                 require(os.path.samestat(info, os.fstat(f.fileno())), '文件已被替换')
                 if key == 'OC/config.plist':
                     config = f.read(1024 * 1024 + 1)
                     require(len(config) <= 1024 * 1024, '配置大小异常')
-                    result[key] = digest(config)
+                    files[key] = digest(config)
                 else:
-                    result[key] = hashlib.file_digest(f, 'sha256').hexdigest()
-    return result, dirs, config
+                    sha = hashlib.sha256()
+                    for block in iter(lambda: f.read(1024 * 1024), b''):
+                        sha.update(block)
+                    files[key] = sha.hexdigest()
+
+    with open_dir(root) as base:
+        if expected is not None:
+            visit(base, '', False)
+            require(files.keys() == expected.keys() and dirs == expected_dirs, '目标路径不符')
+            files.clear()
+            dirs.clear()
+        visit(base, '', True)
+    return files, dirs, config
 
 
 def parents(files):
