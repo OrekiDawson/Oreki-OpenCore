@@ -100,5 +100,17 @@
     "source": "https://github.com/dortania/Getting-Started-With-ACPI/blob/master/extra-files/compiled/SSDT-CPUR.aml",
     "archive": "SSDT-CPUR.aml",
     "sha256": "edc447852d26c95e5888a8517c78cc8b9dfc5160de9297db971fcae2acb6ff8d"
+  },
+  {
+    "component": "NVMeFix 1.1.4 DEBUG",
+    "source": "https://github.com/dortania/build-repo/releases/download/NVMeFix-de71dd7/NVMeFix-1.1.4-DEBUG.zip",
+    "archive": "NVMeFix-1.1.4-DEBUG.zip",
+    "sha256": "6dafe62afa959645bf31c7185b166baabef789f454809b0aab0b70288712f502"
+  },
+  {
+    "component": "NVMeFix 1.1.4 RELEASE",
+    "source": "https://github.com/dortania/build-repo/releases/download/NVMeFix-de71dd7/NVMeFix-1.1.4-RELEASE.zip",
+    "archive": "NVMeFix-1.1.4-RELEASE.zip",
+    "sha256": "f9d04f2cf90211093baf9f0ed6c47adf9d92eb682d687084d2f1a948ad285e4c"
   }
 ]
