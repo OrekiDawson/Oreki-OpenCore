@@ -59,7 +59,8 @@ jobs:
         id: verify
         run: |
           python Build/check-efi.py
-          python Build/生成图形引导.py Picker-EFI/Install --check-first-boot
+          python Build/生成图形引导.py Picker-EFI/Install
+          python Build/核对首启产物.py
       - name: 记录本次检查状态
         if: ${{ always() && steps.report_dir.outcome == 'success' }}
         env:
