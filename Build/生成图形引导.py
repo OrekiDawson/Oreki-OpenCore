@@ -92,7 +92,7 @@ def 发布新目录(工作, 输出):
         raise OSError(错误码, os.strerror(错误码), 输出)
 
 
-def 首启配置(目录, 版本, 配置, 实验):
+def 首启配置(文件, 版本, 配置, 实验):
     """从已通过检查的 D 图形配置重建实测差异，文字救援保持 D 的隔离参数。"""
     参数 = 配置["NVRAM"]["Add"][苹果]
     预期 = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
@@ -101,7 +101,6 @@ def 首启配置(目录, 版本, 配置, 实验):
     参数["boot-args"] = 预期
     if 实验 == "F":
         配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0
-    文件 = 目录 / "OC/config.plist"
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -109,7 +108,26 @@ def 首启配置(目录, 版本, 配置, 实验):
         raise SystemExit(结果.stdout + 结果.stderr)
 
 
-def 构建(输出, 固件, 实验=None):
+def 核验首启(版本, 图形, 文字):
+    # 从已核验的 D 派生临时配置。逐字节对照预期变化，禁止把临时配置发布为救援版。
+    基线 = (图形 / "OC/config.plist").read_bytes()
+    救援 = (文字 / "EFI/OC/config.plist").read_bytes()
+    with tempfile.TemporaryDirectory(dir=图形.parent) as 临时:
+        文件 = Path(临时) / "config.plist"
+        for 代号 in ("E", "F"):
+            预期 = plistlib.loads(基线)
+            预期["NVRAM"]["Add"][苹果]["boot-args"] = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
+            预期["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0 if 代号 == "F" else -1
+            首启配置(文件, 版本, plistlib.loads(基线), 代号)
+            if 文件.read_bytes() != plistlib.dumps(预期, sort_keys=False):
+                raise SystemExit(f"{版本} {代号} 与实测首启差异不符")
+            文件.unlink()
+            print(版本, 代号, "首启配置通过差异检查和 ocvalidate")
+    if (图形 / "OC/config.plist").read_bytes() != 基线 or (文字 / "EFI/OC/config.plist").read_bytes() != 救援:
+        raise SystemExit("首启检查改变了原始配置")
+
+
+def 构建(输出, 固件, 实验=None, 验证首启=False):
     日常 = 固件 is not None
     if sys.platform == "win32" and sys.version_info < (3, 12, 4):
         raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
@@ -143,9 +161,11 @@ def 构建(输出, 固件, 实验=None):
                 raise SystemExit("选择器改变了硬件基线")
             if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
                 raise SystemExit("启动参数与所选阶段不符")
+            if 验证首启:
+                核验首启(版本, 图形, 文字)
             if 实验:
-                首启配置(图形, 版本, 配置, 实验)
-            print(版本, 实验 or ("Daily" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
+                首启配置(图形 / "OC/config.plist", 版本, 配置, 实验)
+            print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
         发布新目录(工作, 输出)
 
 
@@ -153,7 +173,8 @@ if __name__ == "__main__":
     解析器 = argparse.ArgumentParser(description=__doc__)
     解析器.add_argument("output", type=Path)
     模式 = 解析器.add_mutually_exclusive_group()
+    模式.add_argument("--check-first-boot", action="store_true", help="在安装版上核验各首启配置差异")
     模式.add_argument("--first-boot", choices=("E", "F"), help="重现实机 E 或 F 的图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot)
+    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.check_first_boot)
