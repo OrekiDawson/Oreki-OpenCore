@@ -98,7 +98,8 @@ def 首启配置(文件, 版本, 配置, 实验):
     预期 = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
     if 参数["boot-args"] != (预期 + " -NRedOff").strip() or 配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] != -1:
         raise SystemExit("首启实验的 D 基线已变化")
-    参数["boot-args"] = 预期
+    if 实验 != "J":
+        参数["boot-args"] = 预期
     if 实验 == "F":
         配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0
     elif 实验 == "G":
@@ -127,8 +128,8 @@ def 首启配置(文件, 版本, 配置, 实验):
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 == "I":
-        # 仅隔离 AX200 对应的四个注入项。原 USB 映射和板载有线网络仍可使用。
+    elif 实验 in ("I", "J"):
+        # I 和 J 保持相同的 AX200 隔离。J 保留 D 已校验过的临时图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
         if len(目标) != len(无线组) or {项["BundlePath"] for 项 in 目标 if 项["Enabled"]} != 无线组:
@@ -186,7 +187,7 @@ if __name__ == "__main__":
     解析器 = argparse.ArgumentParser(description=__doc__)
     解析器.add_argument("output", type=Path)
     模式 = 解析器.add_mutually_exclusive_group()
-    模式.add_argument("--first-boot", choices=("E", "F", "G", "H", "I"), help="生成首启实验图形 EFI，保留文字救援")
+    模式.add_argument("--first-boot", choices=("E", "F", "G", "H", "I", "J"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     参数 = 解析器.parse_args()
     构建(参数.output, 参数.daily_vbios, 参数.first_boot)
