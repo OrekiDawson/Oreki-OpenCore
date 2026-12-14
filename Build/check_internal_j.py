@@ -58,7 +58,11 @@ def regular(parent, name):
 def 挂载标识(句柄):
     if sys.platform == 'linux':
         # 同一设备上的 bind mount 也会有独立的挂载编号。
-        for 行 in Path(f'/proc/self/fdinfo/{句柄}').read_bytes().splitlines():
+        try:
+            信息 = Path(f'/proc/self/fdinfo/{句柄}').read_bytes()
+        except OSError as 错误:
+            raise SystemExit('无法读取 /proc/self/fdinfo，不能核实挂载边界') from 错误
+        for 行 in 信息.splitlines():
             if 行.startswith(b'mnt_id:'):
                 return int(行.split()[1])
         raise ValueError('无法识别 Linux 挂载编号')
