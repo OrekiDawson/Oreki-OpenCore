@@ -104,7 +104,7 @@ def 首启配置(文件, 版本, 配置, 实验):
     elif 实验 == "G":
         # 本机 SATA 只连接 DVD 光驱。维持 E 的 NVMe、AHCI 和默认 TRIM。
         配置["Kernel"]["Block"].append(dict(
-            Arch="x86_64", Comment="G - isolate SATA ATAPI optical drive on Sequoia",
+            Arch="x86_64", Comment="G - SATA ATAPI",
             Enabled=True, Identifier="com.apple.iokit.IOAHCISerialATAPI",
             MinKernel="24.0.0", MaxKernel="24.99.99", Strategy="Disable"))
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))

@@ -39,10 +39,10 @@ def 核对():
             配置["NVRAM"]["Add"][苹果]["boot-args"] = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
             配置["Kernel"]["Quirks"]["SetApfsTrimTimeout"] = 0 if 代号 == "F" else -1
             if 代号 == "G":
-                配置["Kernel"]["Block"] = [{
-                    "Arch": "x86_64", "Comment": "G - isolate SATA ATAPI optical drive on Sequoia",
+                配置["Kernel"]["Block"].append({
+                    "Arch": "x86_64", "Comment": "G - SATA ATAPI",
                     "Enabled": True, "Identifier": "com.apple.iokit.IOAHCISerialATAPI",
-                    "MinKernel": "24.0.0", "MaxKernel": "24.99.99", "Strategy": "Disable"}]
+                    "MinKernel": "24.0.0", "MaxKernel": "24.99.99", "Strategy": "Disable"})
             预期[路径] = hashlib.sha256(plistlib.dumps(配置, sort_keys=False)).digest()
         with tempfile.TemporaryDirectory(dir=目录) as 临时:
             输出 = Path(临时) / 代号
