@@ -58,29 +58,29 @@ def scan(root, expected=None, expected_dirs=None):
     files, dirs, config = {}, set(), None
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
-    def visit(parent, prefix, read):
+    def 遍历目录(父目录句柄, 路径前缀, 读取内容):
         nonlocal config
-        for name in os.listdir(parent):
-            key = prefix + name
+        for name in os.listdir(父目录句柄):
+            key = 路径前缀 + name
             require('\n' not in name and '\r' not in name, '路径含换行符')
-            info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            info = os.stat(name, dir_fd=父目录句柄, follow_symlinks=False)
             if stat.S_ISDIR(info.st_mode):
                 require(expected_dirs is None or key in expected_dirs, '发现清单外目录')
                 require(key.count('/') < 16, '超过 J 目录深度限制')
-                fd = os.open(name, flags, dir_fd=parent)
+                fd = os.open(name, flags, dir_fd=父目录句柄)
                 try:
                     require(os.path.samestat(info, os.fstat(fd)), '目录已被替换')
                     dirs.add(key)
-                    visit(fd, key + '/', read)
+                    遍历目录(fd, key + '/', 读取内容)
                 finally:
                     os.close(fd)
                 continue
             require(stat.S_ISREG(info.st_mode), '拒绝链接和特殊文件')
             require(expected is None or key in expected, '发现清单外文件')
-            if not read:
+            if not 读取内容:
                 files[key] = None
                 continue
-            with regular(parent, name) as f:
+            with regular(父目录句柄, name) as f:
                 require(os.path.samestat(info, os.fstat(f.fileno())), '文件已被替换')
                 if key == 'OC/config.plist':
                     config = f.read(1024 * 1024 + 1)
@@ -93,12 +93,14 @@ def scan(root, expected=None, expected_dirs=None):
                     files[key] = sha.hexdigest()
 
     with open_dir(root) as base:
+        遍历目录(base, '', False)
         if expected is not None:
-            visit(base, '', False)
             require(files.keys() == expected.keys() and dirs == expected_dirs, '目标路径不符')
-            files.clear()
-            dirs.clear()
-        visit(base, '', True)
+        else:
+            require(len(files) == 91 and dirs == parents(files) | {'OC/Tools'}, 'J 源路径数量或目录不符')
+        files.clear()
+        dirs.clear()
+        遍历目录(base, '', True)
     return files, dirs, config
 
 
