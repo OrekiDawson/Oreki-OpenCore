@@ -16,3 +16,5 @@
 
 
 - 主会话按阶段使用模型：v0.2.0 内部独立引导 GPT-6.2 Sol high；v0.3.0 Vega 7 Metal GPT-6.3 Astra xhigh；v0.4.0 ACPI/PCIe GPT-6.3 Astra high；后续常规功能、文档及发布 GPT-6.2 Sol medium。阶段切换属于明确授权，须记录实际模型与推理强度，不重置 Goal 或计时；无法使用指定模型时报告阻碍，不静默替换。独立 Kody 治理会话保持 GPT-6.2 Sol medium。 模型随主线里程碑切换。v0.2.0 发布前，主会话保持 Sol high，提前收集 Metal 线索时沿用该配置。转入正式 v0.3.0 研究时切换到 Astra xhigh。
+
+- 遵循并同步维护 [ROADMAP.md](ROADMAP.md)，按实机证据发布；网络诊断和开发环境准备可提前并行，保护 SSH 与救援路径。国内镜像优先，允许独立下载进程临时取消代理，不修改系统代理及其他会话环境；保留下载校验及 Apple 原生工具链。
