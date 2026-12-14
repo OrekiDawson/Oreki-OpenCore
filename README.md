@@ -15,4 +15,4 @@
 
 使用 `python Build/host_tools.py compare 源目录 目标目录` 做只读校验，文件差异或执行失败会返回非零状态。Linux 和 macOS 使用原生 rsync，Windows 使用 [MSYS2 官方 rsync](Build/MSYS2校验.md)，默认安装目录 C:/msys64，可用 MSYS2_ROOT 指定。
 
-当前唯一执行依据为[任务书](任务书.md)，优先修复第三次联网安装后的首次启动故障。参见[安装手册](安装手册.md)、[Ventoy 方案](Ventoy/Ventoy-OpenCore-方案.md)和[长期维护规则](AGENTS.md)。新实机 EFI 必须先通过 PR 门禁再部署。
+当前唯一执行依据为[任务书](任务书.md)，已使用 [J 版](Reports/首次桌面.md)进入桌面，当前优先验证 Vega 7 的 Metal 加速。参见[安装手册](安装手册.md)、[Ventoy 方案](Ventoy/Ventoy-OpenCore-方案.md)和[长期维护规则](AGENTS.md)。新实机 EFI 必须先通过 PR 门禁再部署。
