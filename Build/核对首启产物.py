@@ -1,6 +1,7 @@
 """在 CI 中按用户命令生成首启版本，核对发布结果并及时释放私有临时副本。"""
 import hashlib
 import plistlib
+import stat
 import subprocess
 import sys
 import tempfile
@@ -10,8 +11,20 @@ from 生成NRed单变量测试EFI import 根目录, 苹果
 
 
 def 清单(目录):
-    return {文件.relative_to(目录): hashlib.sha256(文件.read_bytes()).digest()
-            for 文件 in 目录.rglob("*") if 文件.is_file()}
+    摘要 = {}
+    待查 = [目录]
+    while 待查:
+        当前 = 待查.pop()
+        属性 = 当前.lstat()
+        if stat.S_ISLNK(属性.st_mode) or getattr(属性, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise SystemExit("首启目录或文件不能是符号链接或重解析点")
+        if stat.S_ISDIR(属性.st_mode):
+            待查.extend(当前.iterdir())
+        elif stat.S_ISREG(属性.st_mode) and 当前 != 目录:
+            摘要[当前.relative_to(目录)] = hashlib.sha256(当前.read_bytes()).digest()
+        else:
+            raise SystemExit("首启目录中只允许普通文件和目录")
+    return 摘要
 
 
 def 核对():
