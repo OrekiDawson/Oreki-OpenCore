@@ -1,5 +1,7 @@
 """只读比对 J 源 EFI、共享 ESP 目录和这台机器的 Ubuntu 盘外 ZIP。"""
 import argparse
+from contextlib import contextmanager, ExitStack
+import os
 import hashlib
 import io
 import json
@@ -25,27 +27,66 @@ def digest(data):
 
 
 def manifest(files, prefix=''):
+    require(all('\r' not in key and '\n' not in key for key in files), '路径含换行符')
     return digest(''.join(f'{value}  {prefix}{key}\n' for key, value in sorted(files.items())).encode())
 
 
-def scan(root):
-    files, dirs = {}, set()
-    pending = [root]
-    while pending:
-        path = pending.pop()
-        name = path.relative_to(root).as_posix()
-        info = path.lstat()
-        require(not stat.S_ISLNK(info.st_mode) and not getattr(info, 'st_file_attributes', 0) &
-                stat.FILE_ATTRIBUTE_REPARSE_POINT, '拒绝链接或重解析点')
-        if stat.S_ISDIR(info.st_mode):
-            if path != root:
-                dirs.add(name)
-            pending.extend(path.iterdir())
-        else:
-            require(path != root and stat.S_ISREG(info.st_mode), '要求普通目录和文件')
-            with path.open('rb') as f:
-                files[name] = hashlib.file_digest(f, 'sha256').hexdigest()
-    return files, dirs
+@contextmanager
+def open_dir(path):
+    require(os.name == 'posix' and os.listdir in os.supports_fd and os.open in os.supports_dir_fd,
+            '需要 macOS 或 Linux 的目录句柄支持')
+    require('..' not in path.parts, '请使用无上级跳转的路径')
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    with ExitStack() as stack:
+        fd = os.open(path.anchor or '.', flags)
+        stack.callback(os.close, fd)
+        for component in path.parts[bool(path.anchor):]:
+            fd = os.open(component, flags, dir_fd=fd)
+            stack.callback(os.close, fd)
+        yield fd
+
+
+@contextmanager
+def regular(parent, name):
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+    with os.fdopen(fd, 'rb') as f:
+        require(stat.S_ISREG(os.fstat(fd).st_mode), '要求普通文件')
+        yield f
+
+
+def scan(root, expected=None, expected_dirs=None):
+    files, dirs, config = {}, set(), None
+    with open_dir(root) as base, ExitStack() as stack:
+        pending = [('', base)]
+        while pending:
+            prefix, parent = pending.pop()
+            for name in os.listdir(parent):
+                key = prefix + name
+                require('\n' not in name and '\r' not in name, '路径含换行符')
+                info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                if stat.S_ISDIR(info.st_mode):
+                    require(expected_dirs is None or key in expected_dirs, '发现清单外目录')
+                    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+                    stack.callback(os.close, fd)
+                    dirs.add(key)
+                    pending.append((key + '/', fd))
+                else:
+                    require(stat.S_ISREG(info.st_mode), '拒绝链接和特殊文件')
+                    require(expected is None or key in expected, '发现清单外文件')
+                    files[key] = parent, name, info
+        if expected is not None:
+            require(files.keys() == expected.keys() and dirs == expected_dirs, '目标路径不符')
+        result = {}
+        for key, (parent, name, info) in files.items():
+            with regular(parent, name) as f:
+                require(os.path.samestat(info, os.fstat(f.fileno())), '文件已被替换')
+                if key == 'OC/config.plist':
+                    config = f.read(1024 * 1024 + 1)
+                    require(len(config) <= 1024 * 1024, '配置大小异常')
+                    result[key] = digest(config)
+                else:
+                    result[key] = hashlib.file_digest(f, 'sha256').hexdigest()
+    return result, dirs, config
 
 
 def parents(files):
@@ -53,8 +94,9 @@ def parents(files):
 
 
 def read_backup(path, expected):
-    require(stat.S_ISREG(path.lstat().st_mode) and path.stat().st_size <= 16 * 1024**2, '备份类型或大小异常')
-    data = path.read_bytes()
+    with open_dir(path.parent) as folder, regular(folder, path.name) as f:
+        data = f.read(16 * 1024**2 + 1)
+        require(len(data) <= 16 * 1024**2, '备份大小异常')
     require(digest(data) == expected, '盘外 ZIP 摘要不符')
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         names = z.namelist()
@@ -66,12 +108,11 @@ def read_backup(path, expected):
 
 
 def check_source(root, expected):
-    files, dirs = scan(root)
+    files, dirs, raw = scan(root)
     require(manifest(files) == expected, '私有 EFI 清单不符')
     require(dirs == parents(files) | {'OC/Tools'}, 'EFI 目录不符')
     key = 'OC/config.plist'
-    raw = (root / key).read_bytes()
-    require(digest(raw) == files[key], '核对期间配置变化')
+    require(raw is not None, '缺少 J 配置')
     config = plistlib.loads(raw)
     config['PlatformInfo']['Generic'].update(MLB='', ROM=bytes(6), SystemSerialNumber='', SystemUUID='')
     public = {**files, key: digest(plistlib.dumps(config, sort_keys=True))}
@@ -80,12 +121,12 @@ def check_source(root, expected):
 
 
 def check_target(root, original, added, phase):
-    files, dirs = scan(root)
     expected = original.copy()
     expected_dirs = parents(original)
     if phase == 'after':
         expected.update(added)
         expected_dirs |= parents(added) | {'EFI/OC/Tools'}
+    files, dirs, _ = scan(root, expected, expected_dirs)
     require(files == expected and dirs == expected_dirs, '目标路径或文件内容与所选阶段不符')
     return len(files)
 
