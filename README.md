@@ -1,18 +1,81 @@
 # Oreki-OpenCore
 
-本仓库存放 Oreki 的 OpenCore 配置、构建和验收记录。目标是 macOS Sequoia 15。设备标识及 Apple 安装介质不进入 Git。
+我在自己的 Ryzen 5 5600G 台式机上调试 OpenCore。这个仓库记录每版配置、实际启动结果和下一次实验为什么这样改。
 
-在 Windows、Linux 或 macOS x86_64 中，从仓库根目录用 Python 3.11 及以上版本准备并核验两套 EFI。若系统使用 python3，请替换下面的 python。
+我想保留原来的 Ubuntu，让 macOS 能在同一块硬盘上独立启动并用于日常工作。J 版让我第一次进了桌面，主板的 DP 已经有画面，WindowServer 还在使用软件合成。接下来我先验证内部引导，再解决图形加速。
 
-    python Build/prepare-inputs.py rebuild-inputs
-    python Build/build-efi.py rebuild-inputs
-    python Build/build-efi.py rebuild-inputs --release
-    python Build/check-efi.py
+[下载预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
 
-下载与 ZIP 解包使用 Python 标准库。构建从已固定的 OpenCore 包选择对应系统的 macserial 和 ocvalidate。从双平台 CI 通过的 main 合并提交新建干净的隔离检出，空目录构建生成的身份只供测试。实机写盘前，在最终 DEBUG 和 RELEASE 各副本的 PlatformInfo/Generic 中用已核验的私有备份逐项替换 MLB、ROM、SystemSerialNumber、SystemUUID，仅允许这四项变化。逐项回读比对原值，重新运行对应的 ocvalidate 并生成最终清单。缺少原件或核验失败时停止部署。首次安装使用 DEBUG。CI 在 Windows 和 Linux 上使用独立测试身份，复用同一套快照及双构建校验。完整 EFI 和原始 ACPI 表由私有备份恢复。
+## 目前做到哪里了
 
-需要复核 DSL 时运行 `python Build/host_tools.py acpi`，使用 PATH 中的 ACPICA iasl 并将编译结果写入临时目录。EFI 继续使用固定 AML。
+2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
-使用 `python Build/host_tools.py compare 源目录 目标目录` 做只读校验，文件差异或执行失败会返回非零状态。Linux 和 macOS 使用原生 rsync，Windows 使用 [MSYS2 官方 rsync](Build/MSYS2校验.md)，默认安装目录 C:/msys64，可用 MSYS2_ROOT 指定。
+[v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 已发布。当前仍为研究预览阶段，并非日常使用的稳定版本。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
 
-当前唯一执行依据为[任务书](任务书.md)，已使用 [J 版](Reports/首次桌面.md)进入桌面，当前优先验证内部 ESP 独立引导，随后推进 Vega 7 的 Metal 加速。参见[安装手册](安装手册.md)、[Ventoy 方案](Ventoy/Ventoy-OpenCore-方案.md)和[长期维护规则](AGENTS.md)。新实机 EFI 必须先通过 PR 门禁再部署。
+## 我的硬件
+
+| 部件 | 配置 |
+| --- | --- |
+| 主板 | ASUS TUF GAMING B550M-PLUS (WI-FI) |
+| BIOS | 2803 |
+| CPU | AMD Ryzen 5 5600G |
+| 核显 | Radeon Vega 7 |
+| 独显 | NVIDIA GeForce RTX 2060 12GB |
+| 内存 | 16 GB |
+| 存储 | Lexar NVMe |
+| 有线网卡 | Realtek RTL8125 |
+| 无线网卡 | Intel AX200 |
+| SMBIOS | iMacPro1,1 |
+
+## 哪些功能可以用了
+
+以下状态以 [J 版实机报告](Reports/首次桌面.md) 为基线，不代表其他硬件或后续实验版本的结果。
+
+| 功能 | 状态 | 说明 |
+| --- | --- | --- |
+| macOS 安装与桌面 | 已验证 | Sequoia 15.8.3 |
+| 主板 DP 输出 | 部分可用 | 1920 × 1080，7 MB 显存，软件合成 |
+| Vega 7 Metal | 未实现 | Metal 设备数为 0，使用 -NRedOff |
+| RTX 2060 | 不支持 macOS 图形加速 | 保留其他系统使用，隔离效果待验收 |
+| 浏览器与基本联网 | 已验证 | Safari、Edge |
+| RTL8125 | 待专项验收 | 已注入对应驱动 |
+| Wi-Fi / 蓝牙 | 未验证 | J 版暂停相关注入 |
+| NVMe / APFS | 部分可用 | 已启动并挂载，存储稳定性待验收 |
+| USB | 待验收 | 已注入 USBToolBox 与映射 |
+| macOS 内部 ESP 独立引导 | 待验收 | 保留 Ubuntu 原有 EFI 文件和固件启动项 |
+| NVRAM、音频、睡眠、关机重启 | 待验收 | 不视为已支持 |
+| Apple 生态服务 | 待验收 | 非当前核心目标 |
+
+## 接下来要做什么
+
+| 版本 | 目标 | 状态 |
+| --- | --- | --- |
+| v0.1.0-pre.1 | 首次桌面与可复现基线 | 已发布 |
+| v0.2.0 | 内部 ESP 独立引导 | 进行中 |
+| v0.3.0 | Vega 7 Metal 硬件加速 | 计划 |
+| v0.4.0 | ACPI、PCIe 与启动性能 | 计划 |
+| 后续 | 硬件兼容性与稳定性 | 持续研究 |
+
+## 如果你也想尝试
+
+从 [Releases](https://github.com/OrekiDawson/Oreki-OpenCore/releases) 获取预览产物，阅读[安装手册](安装手册.md)及[Ventoy 引导方案](Ventoy/Ventoy-OpenCore-方案.md)。
+
+EFI 针对上述实机配置，不保证其他设备兼容。部署前必须备份现有 EFI、核对硬件、配置自己的设备身份并完成校验。不要直接覆盖其他系统的引导文件。
+
+仓库不分发 Apple 安装介质、真实设备身份或私有 EFI。
+
+## 构建与实验记录
+
+支持 Windows、Linux 和 macOS x86_64 上使用 Python 3.11 及以上版本构建。详细流程见 [EFI 构建与校验](Build/构建与校验.md)。
+
+- [首次桌面及历史诊断](Reports/首次桌面.md)
+- [全部研究记录](Reports/)
+
+## 致谢
+
+这个项目离不开开源社区。感谢 [OpenCore](https://github.com/acidanthera/OpenCorePkg)、[Lilu](https://github.com/acidanthera/Lilu)、[VirtualSMC](https://github.com/acidanthera/VirtualSMC)、[NootedRed](https://github.com/ChefKissInc/NootedRed)、[USBToolBox](https://github.com/USBToolBox/tool) 及相关开源项目的开发者。
+
+本项目与 Apple 无官方关联。各上游组件遵循其各自的许可协议。
+
+维护者 [Oreki](https://github.com/OrekiDawson)
+
