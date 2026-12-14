@@ -6,7 +6,7 @@
 
 **为什么 UU 会反复出现**　登录窗口既会恢复上次打开的应用，也会启动独立登录项。移除恢复列表中的 UU 后，独立登录项仍启动了主程序。随后 UURemoteHelper 调用 launchctl 重新启用了登录代理和系统守护进程。两个服务的配置均包含 RunAtLoad 和 KeepAlive。因此仅停进程、禁用后台服务或移除一处恢复记录，都不能阻止它再次运行。
 
-**仍待确认**　五份采样均有 UU 主程序在场。撤销辅助功能与录屏权限后仍发生三次超时，第三次采样中甚至没有 UU 后台服务。现有证据支持 UU 随登录启动与复发相关，无法把卡死单独归因于录屏授权、某次捕获调用或某个驱动。未重新安装 UU 做复现测试。
+**仍待确认**　五份采样均有 UU 主程序在场。撤销辅助功能与录屏权限后仍发生三次超时，第三次采样可见 UU 主程序，未见 UURemoteDaemon、UURemoteService 或 UURemoteServer。现有证据支持 UU 随登录启动与复发相关，无法把卡死单独归因于录屏授权、某次捕获调用或某个驱动。未重新安装 UU 做复现测试。
 
 **五次故障的实机记录**
 
@@ -14,7 +14,7 @@
 |---|---:|---:|---|
 | 20:27:04 | 135 | 8500 | 20:25:21 系统记录 UU 录屏授权，首次超时采样有主程序及后台组件。 |
 | 20:28:44 | 9881 | 8600 | 登录窗口从恢复列表第 1 项启动 UU。 |
-| 20:40:54 | 10262 | 9300 | 20:38 停用后台服务，20:39 撤销两项授权。20:40:01 登录窗口再次恢复 UU 主程序。 |
+| 20:40:54 | 10262 | 9300 | 20:38 系统守护进程被标记为禁用，随后守护进程和登录代理均转为非活动状态，20:39 撤销两项授权。20:40:01 登录窗口再次恢复 UU 主程序。 |
 | 20:44:14 | 11195 | 9500 | 从恢复列表移除 UU 后，独立登录项仍拉起 UU，Helper 重新启用两个服务。 |
 | 20:45:24 | 11885 | 9600 | UU 已重新进入恢复列表，位于第 7 项。主程序及后台组件再次出现。 |
 
@@ -34,6 +34,9 @@
 ```text
 20:25:21.529  tccd  Update Access Record: kTCCServiceScreenCapture for com.netease.uuremote to Allowed
 20:38:33.760  launchd  Setting service com.netease.uuremote.daemon to disabled
+20:38:33.773  launchd  service inactive: com.netease.uuremote.daemon
+20:38:33.781  launchd  service inactive: com.netease.uuremote.agent
+20:38:34.019  UURemoteServer  Termination complete. Exiting without sudden termination.
 20:39:40.516  tccd  type=Delete, service=kTCCServiceAccessibility, identifier=com.netease.uuremote
 20:39:41.843  tccd  type=Delete, service=kTCCServiceScreenCapture, identifier=com.netease.uuremote
 20:40:01.317  loginwindow  persistentAppPreLaunch | Index:0, bundleID:com.netease.uuremote
@@ -46,7 +49,7 @@
 
 **处置和验证**
 
-通过 SSH 停止 UU，撤销其辅助功能与屏幕录制授权，移除恢复列表中的 UU，卸载应用、登录代理、系统守护进程、专属麦克风驱动和命令行链接。复查时辅助功能为拒绝，录屏无授权记录。原始诊断及相关日志保存在本机私有目录，五组 IPS 和 spin 均通过 SHA-256 校验。
+通过 SSH 停止 UU，撤销其辅助功能与屏幕录制授权，移除恢复列表中的 UU，卸载应用、登录代理、系统守护进程、专属麦克风驱动和命令行链接。独立登录项原先指向的 /Applications/UURemote.app 已移除。通过 SSH 查询登录项时系统未授予读取权限，未能验证该条目本身是否已删除。复查时辅助功能为拒绝，录屏无授权记录。原始诊断及相关日志保存在本机私有目录，五组 IPS 和 spin 均通过 SHA-256 校验。
 
 截至 20:50:49，控制台已归属登录用户，Finder 和 Dock 连续运行 2 分 20 秒，WindowServer PID 12330 连续运行 5 分 25 秒。未见 UU 进程或新的超时报告，原 SSH 会话仍在。此结果仅覆盖短时观察，图形加速和长期稳定性仍需单独验证。Metal 修复前以 SSH 为主要控制通道。
 
