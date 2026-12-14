@@ -1,8 +1,8 @@
 # Oreki-OpenCore
 
-这是我的 AMD 桌面电脑的 OpenCore 配置，也是我让 macOS 在这台电脑上逐步稳定运行的实验记录。
+我在自己的 Ryzen 5 5600G 台式机上调试 OpenCore。这个仓库记录每版配置、实际启动结果和下一次实验为什么这样改。
 
-我希望保留原有的 Ubuntu 环境，同时让 macOS 成为真正可以日常使用的系统，而不只是成功点亮桌面。这里公开我使用的配置、构建方法，以及每次有价值的实机实验。
+我想保留原来的 Ubuntu，让 macOS 能在同一块硬盘上独立启动并用于日常工作。J 版让我第一次进了桌面，主板的 DP 已经有画面，WindowServer 还在使用软件合成。接下来我先验证内部引导，再解决图形加速。
 
 [下载预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
 
@@ -42,7 +42,7 @@
 | Wi-Fi / 蓝牙 | 未验证 | J 版暂停相关注入 |
 | NVMe / APFS | 部分可用 | 已启动并挂载，存储稳定性待验收 |
 | USB | 待验收 | 已注入 USBToolBox 与映射 |
-| 内部 ESP 双系统引导 | 待验收 | 保留 Ubuntu 独立启动项 |
+| macOS 内部 ESP 独立引导 | 待验收 | 保留 Ubuntu 原有 EFI 文件和固件启动项 |
 | NVRAM、音频、睡眠、关机重启 | 待验收 | 不视为已支持 |
 | Apple 生态服务 | 待验收 | 非当前核心目标 |
 
@@ -77,5 +77,5 @@ EFI 针对上述实机配置，不保证其他设备兼容。部署前必须备�
 
 本项目与 Apple 无官方关联。各上游组件遵循其各自的许可协议。
 
-维护者：[Oreki](https://github.com/OrekiDawson)
+维护者 [Oreki](https://github.com/OrekiDawson)
 
