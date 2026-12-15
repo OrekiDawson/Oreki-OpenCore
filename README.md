@@ -10,7 +10,7 @@
 
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
-[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。当前仍处于实机研究阶段。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
+[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。这版适合复现实机实验，暂不建议作为日常使用的稳定环境。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
 
 2026 年 12 月 15 日，我拔掉 Ventoy 后未手选启动项，从内部 Lexar SSD 启动并进入桌面。[内部引导实机记录](Reports/内部独立引导.md)收录了启动证据、计时和仍待核实的固件变量。
 
