@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from host_tools import 固定归档, 运行工具
-from 生成NRed单变量测试EFI import 生成, 根目录, 苹果
+from 生成NRed单变量测试EFI import 生成, 根目录, 苹果, 核显, 读取固件
 
 主题 = r"Acidanthera\GoldenGate"
 图标目录 = "Image/Acidanthera/GoldenGate/"
@@ -92,7 +92,7 @@ def 发布新目录(工作, 输出):
         raise OSError(错误码, os.strerror(错误码), 输出)
 
 
-def 首启配置(文件, 版本, 配置, 实验):
+def 首启配置(文件, 版本, 配置, 实验, 固件数据=None):
     """从已通过检查的 D 图形配置重建实测差异，文字救援保持 D 的隔离参数。"""
     参数 = 配置["NVRAM"]["Add"][苹果]
     预期 = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
@@ -128,14 +128,21 @@ def 首启配置(文件, 版本, 配置, 实验):
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 in ("I", "J"):
-        # I 和 J 保持相同的 AX200 隔离。J 保留 D 已校验过的临时图形隔离参数。
+    elif 实验 in ("I", "J", "K"):
+        # I、J、K 保持相同的 AX200 隔离。J 保留图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
         if len(目标) != len(无线组) or {项["BundlePath"] for 项 in 目标 if 项["Enabled"]} != 无线组:
             raise SystemExit("AX200 首启基线不匹配")
         for 项 in 目标:
             项["Enabled"] = False
+        if 实验 == "K":
+            if not 固件数据:
+                raise SystemExit("K 需要校验过的本机核显固件")
+            属性 = 配置["DeviceProperties"]["Add"].setdefault(核显, {})
+            if "ATY,bin_image" in 属性:
+                raise SystemExit("基线已有核显固件，停止生成")
+            属性["ATY,bin_image"] = 固件数据
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -143,7 +150,13 @@ def 首启配置(文件, 版本, 配置, 实验):
         raise SystemExit(结果.stdout + 结果.stderr)
 
 
-def 构建(输出, 固件, 实验=None):
+def 构建(输出, 固件, 实验=None, 实验固件=None):
+    固件数据 = None
+    if 实验固件 is not None:
+        if 实验 is not None or 固件 is not None:
+            raise SystemExit("K 不能与其他引导模式混用")
+        固件数据 = 读取固件(实验固件)
+        实验 = "K"
     日常 = 固件 is not None
     if sys.platform == "win32" and sys.version_info < (3, 12, 4):
         raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
@@ -178,7 +191,7 @@ def 构建(输出, 固件, 实验=None):
             if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
                 raise SystemExit("启动参数与所选阶段不符")
             if 实验:
-                首启配置(图形 / "OC/config.plist", 版本, 配置, 实验)
+                首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据)
             print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
         发布新目录(工作, 输出)
 
@@ -189,5 +202,6 @@ if __name__ == "__main__":
     模式 = 解析器.add_mutually_exclusive_group()
     模式.add_argument("--first-boot", choices=("E", "F", "G", "H", "I", "J"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
+    模式.add_argument("--metal-vbios", type=Path, help="K 实验，仅图形版启用 NootedRed 并提供本机核显固件")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot)
+    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios)
