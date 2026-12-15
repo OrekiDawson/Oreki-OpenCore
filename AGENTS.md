@@ -20,6 +20,6 @@
 - README 面向用户与开发者。发布或实机兼容性变化后，根据 Reports 同步更新版本状态、兼容性矩阵和可取得的脱敏实机截图。详细构建与校验流程维护于 Build/构建与校验.md。
 
 
-- 2026-12-15 用户反馈内部硬盘引导已运行且开机明显加快；由 Codex 补录实际启动来源、Ventoy 脱离状态、BootOrder、写后归档及耗时证据，未核实项不标 PASS。Ubuntu 仅可作为固件操作的兜底，在独立引导验收后方可将 OpenCore 置首，保留其他项相对顺序。已验证且未变化的备份不重复。昨夜一次性审查豁免结束，恢复快速迭代交付；补齐 v0.2.0 发布证据后转入 Vega 7 Metal。CLT 离线包优先，GNU 工具链可并行且不阻塞发布；可信国内镜像、独立进程可临时取消代理，保留 Apple 工具链。ESP 压缩归档须验证解压后原始 SHA-256。
+- 2026-12-15，v0.2.0 已发布。08:49 内部启动及计时见 [实机报告](Reports/内部独立引导.md)，固件顺序缺少直接证据。Ubuntu 仅可作为固件操作的兜底，在独立引导验收后方可将 OpenCore 置首，保留其他项相对顺序。已验证且未变化的备份不重复。v0.3.0 以 [Vega 7 图形实验](Reports/Vega7-K.md) 为起点，保留内部 J 版和 Ventoy 救援路径。CLT 离线包优先，GNU 工具链可并行且不阻塞发布；可信国内镜像、独立进程可临时取消代理，保留 Apple 工具链。ESP 压缩归档须验证解压后原始 SHA-256。
 
-- Windows x64、Linux x64、macOS x64 均为正式 CI 验收平台，保留现有 Windows 与 Ubuntu runner，新增 macOS 15 Intel runner（实施前核实可用标签）。三平台共用 Python 3.12 构建与校验逻辑，执行固定依赖校验、回归测试、Debug/Release EFI 构建、产物检查及脱敏报告归档；仅在确有平台差异时适配。同步更新 workflow 与必需状态检查，避免旧检查阻塞；三平台 CI 不替代 Oreki-Desktop 实机验收，不将实机注册为公开 PR 的 self-hosted runner。快速迭代，避免重复审查。
+- Windows x64、Linux x64、macOS x64 均为正式 CI 验收平台，使用 windows-2022、ubuntu-24.04 和 macos-15-intel 托管运行器。三平台共用 Python 3.12 构建与校验逻辑，执行固定依赖校验、回归测试、Debug/Release EFI 构建、产物检查及脱敏报告归档；仅在确有平台差异时适配。同步更新 workflow 与必需状态检查，避免旧检查阻塞；三平台 CI 不替代 Oreki-Desktop 实机验收，不将实机注册为公开 PR 的 self-hosted runner。快速迭代，避免重复审查。
