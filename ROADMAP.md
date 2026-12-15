@@ -49,20 +49,23 @@ P0 视觉证据：用户已在 [PR #42 评论](https://github.com/OrekiDawson/Or
 
 ## V5.26 当前阶段：新 BIOS 基线与启动恢复
 
-2026-12-15 13:54 用户设置 BIOS 2803：D.O.C.P. DDR4-3200、16-20-20-38、DRAM 1.35V、UMA 2GB，IGFX 首选、多监控关闭、GPU Host Translation Cache Auto。13:55 macOS 出现禁止启动标志，14:08 用户确认已进入 Ubuntu；硬件稳定性和实际参数仍待核实。保留新 BIOS 作为目标基线，不擅自回退或调整；若有硬件不稳定证据，通知用户决定。两项 BIOS 变量同时变化，不作单变量因果归因。先完成 Ubuntu 无人值守环境实机验收，再恢复 macOS 启动，随后继续 #41；13:26 CoreMedia 实验已失败，不重复无效升载。允许临时在 Ubuntu 研究、诊断、构建、修改及部署 OpenCore，覆盖此前仅 macOS 开发部署的限制，恢复 macOS 后立即回归 macOS 主环境，最终验收仍在 macOS。先取实际启动日志、详细启动输出、内存与 GPU 枚举，再按证据选择 Booter Quirks、AMD 补丁或 NootedRed 调整，不盲目打补丁。遵守既有共享 ESP 完整盘外备份、只读回读、逐文件摘要、CI/Kody、K/J 救援及 Ubuntu 原有引导保护规则。分阶段引导策略：当前 Ubuntu 救援阶段优先修复 NO NAME 为 Ubuntu，并在 OpenCore 层设置 Ubuntu 自动默认启动及有限倒计时，先验收无人值守重启；实验阶段按本轮目标选择启动项并保留失败救援路径；macOS 恢复正常启动后恢复 macOS 默认。不得修改固件 BootOrder/BootNext、共享 ESP 卷标或重装 GRUB；遵守 EFI 备份、CI/Kody 和回读门禁。无法安全自动选择时停手报告，不虚报无人值守。
+2026-12-15 13:54 用户设置 BIOS 2803：D.O.C.P. DDR4-3200、16-20-20-38、DRAM 1.35V、UMA 2GB，IGFX 首选、多监控关闭、GPU Host Translation Cache Auto。13:55 macOS 出现禁止启动标志，14:08 用户确认已进入 Ubuntu；硬件稳定性和实际参数仍待核实。保留新 BIOS 作为目标基线，不擅自回退或调整；若有硬件不稳定证据，通知用户决定。两项 BIOS 变量同时变化，不作单变量因果归因。先完成 Ubuntu 无人值守环境实机验收，再恢复 macOS 启动，随后继续 #41；13:26 CoreMedia 实验已失败，不重复无效升载。允许临时在 Ubuntu 研究、诊断、构建、修改及部署 OpenCore，覆盖此前仅 macOS 开发部署的限制，恢复 macOS 后立即回归 macOS 主环境，最终验收仍在 macOS。先取实际启动日志、详细启动输出、内存与 GPU 枚举，再按证据选择 Booter Quirks、AMD 补丁或 NootedRed 调整，不盲目打补丁。遵守既有共享 ESP 完整盘外备份、只读回读、逐文件摘要、CI/Kody、K/J 救援及 Ubuntu 原有引导保护规则。
 
-重启前保存原会话、Goal、累计时间、Git 状态、实验变量和日志，复核实际模型与救援路径。只读核对固件入口、BootOrder 和 BootNext，区分 OpenCore 重定向视图与实际固件值。不得擅改启动变量。若经另行授权使用一次性入口，重启后核实 BootNext 已清除且 BootOrder 保持原值。自动重启须有本轮目标和失败后自动返回可用 SSH 救援环境的证据。启动目标或回退路径无法确认时，暂停自动重启并通知用户协助手选，单独记录人工参与。
+重启前保存原会话、Goal、累计时间、Git 状态、实验变量和日志，记录最近一次有效核验结果并检查救援路径。只读核对固件入口、BootOrder 和 BootNext，区分 OpenCore 重定向视图与实际固件值。不得擅改启动变量。自动重启须有本轮目标和失败后自动返回可用 SSH 救援环境的证据。启动目标或回退路径无法确认时，暂停自动重启并通知用户协助手选，单独记录人工参与。
 
 通过写盘和回读门禁后，先通知用户 PR、完整提交 SHA、实际 EFI 文件清单摘要、适用的镜像 SHA-256、变更、目的及回滚路径。满足恢复条件即可自主软件重启。每次只执行一次，失败时保存日志并停止重试。网络和代理就绪后恢复原会话，核对 Goal、计时与实际模型。软件重启和物理冷启动分别记录。Ubuntu 验收受阻时先排障，涉及模型切换、凭据冲突、必要物理操作或无法安全恢复时通知用户并等待。
-
 
 ## Ubuntu 无人值守环境保障（当前优先任务）
 用户报告 Ubuntu 登录后弹出密钥环密码、打开 Codex 再次弹出密码、Clash Verge 重启后 TUN 未恢复。优先检查自动登录、PAM、实际密钥环及 Secret Service、Codex 凭据后端，修复重复解锁；检查 Clash Verge 特权服务、自动启动、TUN 持久化及启动顺序，网络代理就绪后恢复 Codex。保留凭据、订阅、节点及现有网络配置，不删除密钥环、不清除登录、不擅自设空密码或降低凭据保护；如安全机制冲突须用户确认。实际重启验证无重复密码提示、TUN 自动恢复、原会话和 Goal/计时恢复、实际模型核验通过。遵守人工模型门禁与重启循环保护。完成后继续新 BIOS 下 macOS 启动恢复。
 
-
-Ubuntu GNOME 环境迁移：用户授权卸载电脑端 KDE Connect，切换为与当前 GNOME Shell 版本兼容的 GSConnect 扩展；Android 手机继续使用 KDE Connect。先核实桌面环境、备份配对配置并检查卸载依赖，停止旧服务、卸载桌面端 KDE Connect，不误删其他桌面组件；安装并启用 GSConnect，必要时重新配对，启用剪贴板插件，避免两套服务并行。若非 GNOME 或版本不兼容，记录阻碍并等待确认。检查 Clash Verge TUN 局域网直连、防火墙及 Android 剪贴板权限，保持原代理配置。实际验证双向剪贴板、重启后自动连接；Android 系统限制如实记录，不虚报全自动同步。与密钥环、TUN、Codex 恢复一并验收。
-
-
-分阶段引导策略：当前 Ubuntu 救援阶段优先修复 NO NAME 为 Ubuntu，并在 OpenCore 层设置 Ubuntu 自动默认启动及有限倒计时，先验收无人值守重启；实验阶段按本轮目标选择启动项并保留失败救援路径；macOS 恢复正常启动后恢复 macOS 默认。不得修改固件 BootOrder/BootNext、共享 ESP 卷标或重装 GRUB；遵守 EFI 备份、CI/Kody 和回读门禁。无法安全自动选择时停手报告，不虚报无人值守。
+Ubuntu GNOME 环境迁移：用户授权卸载电脑端 KDE Connect，切换为与当前 GNOME Shell 版本兼容的 GSConnect 扩展；Android 手机继续使用 KDE Connect。先备份配对并检查依赖，准备兼容扩展，停用旧服务和自启，再启用 GSConnect 并验证配对、剪贴板和重启连接。保留旧包恢复来源，若迁移失败先停用扩展，再恢复原包与配对。两套服务互斥。若非 GNOME 或版本不兼容，记录阻碍并等待确认。检查 Clash Verge TUN 局域网直连、防火墙及 Android 剪贴板权限，保持原代理配置。实际验证双向剪贴板、重启后自动连接；Android 系统限制如实记录，不虚报全自动同步。与密钥环、TUN、Codex 恢复一并验收。
 
 据用户提供的本机 Codex 诊断截图：13:23 成功启动有 168 个可用内核加载位置，13:55 失败为 0，Apple 引导器内存分配失败；Ubuntu 两条内存均报告 3200 MT/s、Vega 7 识别 2GB，SMBIOS 报告 1.2V 与 BIOS 设置 1.35V 不同，非实时电压证据。优先研究 UEFI 内存映射及 slide 分配，底层原因和硬件稳定性仍待验证。
+
+## EFI 实验与阶段引导
+
+EFI 实验每版只用一个大写字母。J 为首次桌面基线，K 为首次 Vega 7 Metal 基线，L 为新 BIOS 下首个实验，目标是恢复 Apple 引导器内存分配和可用内核加载位置。后续按 M、N、O 顺延，失败也占号，禁止复用、覆盖历史产物和派生数字子编号。实验编号与软件版本独立。每版在 Reports 单独记录目的、配置差异、构建提交、SHA-256、部署路径、启动结果、失败原因及回滚产物。未知项明确标记。
+
+先将 NO NAME 命名为 Ubuntu，并在 OpenCore 设置 5 秒倒计时。救援阶段默认 Ubuntu，实验阶段按当轮目标选择，macOS 恢复后和最终稳定版默认 macOS。保留固件 BootOrder、BootNext、共享 ESP 卷标及现有 GRUB。以全程无按键、实际选项与启动日志、SSH 及原会话恢复为验收依据。
+
+Ubuntu 救援期仅在完整盘外备份、三平台 CI、Kody 和合并验证通过后部署经核准的候选配置。可在独立候选目录演练，并在现有 EFI/OC/config.plist 启用候选配置，新增 EFI/ubuntu/.contentDetails。保留 EFI/OC/OpenCore.efi、EFI/OCJ、EFI/BOOT 和所有原 Ubuntu 文件，原 K 配置单独归档。恢复 macOS 后由 macOS 负责正式部署。每小时重读任务书和长期规则，沿用事件触发式模型门禁。
