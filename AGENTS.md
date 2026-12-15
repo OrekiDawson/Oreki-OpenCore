@@ -24,4 +24,4 @@
 
 - Windows x64、Linux x64、macOS x64 均为正式 CI 验收平台，使用 windows-2022、ubuntu-24.04 和 macos-15-intel 托管运行器。三平台共用 Python 3.12 构建与校验逻辑，执行固定依赖校验、回归测试、Debug/Release EFI 构建、产物检查及脱敏报告归档；仅在确有平台差异时适配。同步更新 workflow 与必需状态检查，避免旧检查阻塞；三平台 CI 不替代 Oreki-Desktop 实机验收，不将实机注册为公开 PR 的 self-hosted runner。快速迭代，避免重复审查。
 
-- 图形实验优先使用独立 EFI 目录及一次性 UEFI 启动项；保留 J 默认启动及救援镜像，GRUB 隐藏时不要求用户反复尝试菜单，可在 Ubuntu 临时使用 efibootmgr --create-only 和 BootNext，核对真实 ESP、启动项及原 BootOrder，不改变默认顺序。确认实际加载实验配置后再验收。Metal 必须通过实际 GPU 渲染及像素回读，结合设备枚举、WindowServer 合成及桌面交互验证；壁纸恢复仅为线索，不单独判定通过。通过后归档完整加速基线，验证回滚路径，再将成功版本设为默认并发布。
+- 图形实验优先使用独立 EFI 目录及一次性 UEFI 启动项；保留 J 默认启动及救援镜像，GRUB 隐藏时不要求用户反复尝试菜单，可在 Ubuntu 临时使用 efibootmgr --create-only 和 BootNext，核对真实 ESP、启动项及原 BootOrder，不改变默认顺序。确认实际加载实验配置后再验收。Metal 必须通过实际 GPU 渲染及像素回读，结合设备枚举、WindowServer 合成及桌面交互验证；壁纸恢复仅为线索，不单独判定通过。通过后归档完整加速基线，核实 J 回滚入口。将 K 置首后回读真实 BootOrder、原有启动项和 BootNext，确认没有一次性覆盖且其他项相对顺序不变。拔掉 Ventoy、不手选固件启动项，重启后用同次新日志确认实际加载 EFI/OCK，复核 Metal 渲染与合成后发布。若回退到 J，则默认启动未通过。
