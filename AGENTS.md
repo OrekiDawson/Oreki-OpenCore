@@ -26,4 +26,8 @@
 
 - 现有 K 布局已核实，跳过重复部署、备份、重启和图形初始化研究。若已回退到 J 或回读出现非预期差异，先核实实际状态，按既有流程验证并部署候选版后再验收。回退方法见 [正式路径切换](Reports/Vega7-K.md#正式路径切换)。
 
-- v0.3.0 交付 K 版硬件加速。发布后主会话使用 GPT-6.3 Astra high 推进 v0.4.0，核实 ACPI、PCIe、RTX 2060 隔离和分段启动耗时。对照 Edge、Safari、GPU 进程与 WindowServer，排查花屏、卡顿、GPU 重置及内存映射错误。临时关闭 Edge 加速仅作对照。保留 [#36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36)，暂时禁用自动息屏，允许提前研究。v0.7.0 单独验证整机睡眠关闭时，显示器因空闲自动息屏后 DP 能正常恢复画面。正式修复并验证后关闭。
+- v0.3.0 已发布，交付 K 版硬件加速。当前主会话使用 GPT-6.3 Astra high 推进 v0.4.0，核实 ACPI、PCIe、RTX 2060 隔离和分段启动耗时。对照 Edge、Safari、GPU 进程与 WindowServer，排查花屏、卡顿、GPU 重置及内存映射错误。临时关闭 Edge 加速仅作对照。保留 [#36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36)，暂时禁用自动息屏，允许提前研究。v0.7.0 单独验证整机睡眠关闭时，显示器因空闲自动息屏后 DP 能正常恢复画面。正式修复并验证后关闭。
+
+- 长期验收规则：硬件加速功能通过不等于日常稳定；跨应用严重花屏优先于非关键功能，不以全局关闭加速或单一离屏测试冒充修复。
+
+- P0 图形稳定性（2026-12-15 12:55）：[多应用花屏](https://github.com/OrekiDawson/Oreki-OpenCore/issues/41)。v0.3.0 已发布，K 内盘启动及 Metal 验收有效，但微信严重块状花屏、Edge 花屏卡顿仍未解决，不能作为日常稳定版或替换网盘稳定 IMG。v0.4.0 优先修复图形稳定性，暂停非关键功能及启动性能优化；保留必要 ACPI/PCIe 诊断及救援工作。主会话沿用 GPT-6.3 Astra high。重启或退出故障应用前尽可能采集同轮截图、实屏对照、GPU/WindowServer/IOAccelerator 日志及重置报告，脱敏归档；不预设 NootedRed、UMA、内存映射或 DP 为根因。微信、Edge、Safari、Codex、Finder 实际交互及 Metal 渲染均需验证，覆盖滚动、窗口移动、缩放及应用切换，记录复现条件和结果；不以关闭全局硬件加速或离屏探针单独通过冒充修复。P0 修复并实测通过后恢复其余 v0.4.0 任务。#36 独立保留，允许关联研究。
