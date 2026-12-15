@@ -1,6 +1,6 @@
 # K 版 Vega 7 图形初始化实验
 
-2026 年 12 月 15 日，J 版在内盘启动，主板 DP 输出 1920 × 1080。核显位于 GP17@8,1 下的 VGA@0，设备号 1002:1638。当前帧缓冲为 IONDRVFramebuffer，显存 7 MB，Metal 枚举结果为 0。启动参数 -NRedOff 禁用了 NootedRed 的功能。见[同次启动记录](内部独立引导.md)。
+2026 年 12 月 15 日，J 版在内盘启动，主板 DP 输出 1920 × 1080。核显位于 GP17@8,1 下的 VGA@0，设备号 1002:1638。J 的帧缓冲为 IONDRVFramebuffer，显存 7 MB，Metal 枚举结果为 0。启动参数 -NRedOff 禁用了 NootedRed 的功能。见[同次启动记录](内部独立引导.md)。
 
 [上游 0.8.10 源码](https://github.com/ChefKissInc/NootedRed/blob/63553f69307dc8abff1d5d64b1917a50332a2108/NootedRed/NRed.cpp)识别 0x1638。hwLateInit 需要取得 VBIOS，getVBIOS 优先检查 ATY,bin_image，随后才尝试 VFCT 等来源。本机旧 Recovery 曾在这一步崩溃。I 版的早期重启没有同轮调用栈，原因仍待确认。
 
@@ -12,8 +12,50 @@ K 沿用 J 版的 AX200 隔离、RTX 配置、USB、存储和选择器。在图�
 
 只在核对挂载目标、原有文件、整分区备份和盘外回读后，新增 EFI/OCK，放入 DEBUG 图形版 OC 目录的内容。先在副本演练，部署后回读整分区并核对全部既有文件、候选清单和 GPT。按 [OpenCore 1.0.8 文档](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Docs/Configuration.tex)直接加载对应目录中的 OpenCore.efi。单次从固件菜单进入已有 GRUB 命令行，手动选择 K，保留默认 J 和 Ventoy 救援。若 K 无法开机，重启选原有 J；如需救援，选择已核验的 Ventoy J。勿重置 NVRAM。
 
-验收时先核对新日志中的 EFI/OCK 路径及内核参数，再检查核显驱动、显存、Metal 渲染回读、WindowServer 合成方式和交互。观察壁纸、文字和窗口重绘，记录 Panic 或看门狗超时。遇到故障保留日志并回到 J，避免盲目重复。当前仅为实验方案，实机结果待采集。
+验收时先核对新日志中的 EFI/OCK 路径及内核参数，再检查核显驱动、显存、Metal 渲染回读、WindowServer 合成方式和交互。观察壁纸、文字和窗口重绘，记录 Panic 或看门狗超时。遇到故障保留日志并回到 J，避免盲目重复。同日实机结果见下文。
 
 在桌面执行下列命令，核实默认设备名称。探针先核实默认设备对应的 PCI 节点为 1002:1638，只在 GPU 完成绘制、缓冲区回读及 65,536 个像素全部匹配时报告成功。J 实测输出为 0 个设备，无默认 Metal 设备。还须核实渲染设备为本机 Vega 7，并检查真实桌面交互。
 
     xcrun swift Build/metal-probe.swift
+
+## 2026 年 12 月 15 日 10:17 试启动
+
+通过 GRUB 一次性启动内盘 EFI/OCK。对应 [PR #33](https://github.com/OrekiDawson/Oreki-OpenCore/pull/33) 合并提交 db8ead78c04f1d2bc6154267f41bbc463ff0dc95，OpenCore 1.0.8 DEBUG，macOS Sequoia 15.8.3（24H241）。本次系统时间为北京时间，OpenCore 时钟按 UTC 对齐。核对了 188 个 EFI 文件，另外保留根目录的 Shell 和两份启动日志。分区布局与部署前一致，J、Ubuntu 及回退文件保持原摘要。完整共享 ESP、日志和清单已在本机及异机私有归档，异机解压后全分区摘要匹配。
+
+固件属性设置成功。回读配置中的 55,296 字节与本机已校验 VBIOS 逐字节相同，IORegistry 报告的 ATY,Rom# 与 ROM 内部版本相符。运行时没有取得 NootedRed 选择固件来源的独立日志，不能据此断言只有注入才可加速。
+
+    00:000 00:000 OC: Storage root \EFI\OCK\OpenCore.efi
+    00:005 00:002 OC: Boot timestamp - 2026.12.15 02:17:15
+    00:810 00:002 OC: Setting devprop PciRoot(0x0)/Pci(0x8,0x1)/Pci(0x0,0x0):ATY,bin_image - Success
+    03:443 00:002 OC: Prelinked injection NootedRed.kext (AMD Cezanne 1002:1638) - Success
+    03:445 00:001 OC: Prelinked injection NootedRed.kext v0.8.10
+    03:607 00:002 AAPL: #[EB|LOG:EXITBS:START] 2026-12-15T02:17:19
+
+内核参数为 -v keepsyms=1 debug=0x100。kmutil 显示 Lilu 1.7.2、NootedRed 0.8.10、AMDRadeonX5000 和 AMDRadeonX6000Framebuffer 已加载。IGPU 下出现 Radeon 帧缓冲与 Vega 加速服务。系统报告 Metal 3，显存 512 MB，主板 DP 输出 1920 × 1080。WindowServer 启用 Metal 合成。采集时未发现本轮新的 WindowServer 看门狗报告或内核 Panic。
+
+    2026-12-15 10:17:58.263 Df WindowServer[159:32f] [com.apple.SkyLight:default] Metal compositor activated.
+    2026-12-15 10:18:20.376 Df loginwindow[164:36e] [com.apple.loginwindow.logging:Standard] -[LoginApp loginDone] | Enter
+
+[渲染探针](../Build/metal-probe.swift)在 PCI 1002:1638 的默认设备上绘制双色图案并逐像素读回，两次执行均成功。
+
+    Metal devices: 1
+    Device: AMD Radeon RX Renoir Graphics, removable: false
+    Default: AMD Radeon RX Renoir Graphics
+    Offscreen render verified: 65536 pixels
+
+## 交互与限制
+
+用户反馈壁纸恢复，最小化和恢复时仍有卡顿。使用同一块屏幕和相同的显示回调采样程序，各取约 12 秒。两轮前台负载未严格匹配，表中为单轮测量，不能等同于真实输出帧率或长期性能。
+
+| 指标 | J | K |
+| --- | ---: | ---: |
+| NSScreen 最大刷新频率 | 30 Hz | 60 Hz |
+| 显示回调次数 | 363 | 720 |
+| 间隔中位数 | 33.30 ms | 16.67 ms |
+| 间隔第 95 百分位 | 35.03 ms | 16.72 ms |
+| 超过 50 ms 的间隔 | 4 | 0 |
+| WindowServer CPU（单核为 100%） | 74.84% | 13.02% |
+
+在 920 × 540 的 AppKit 测试窗口内用 WebKit 滚动中文页面、程序移动窗口并执行三次最小化与恢复。每组测试开始、移动后和最终恢复时的网页快照一致。切换 Dock 的缩放效果后，最小化完成通知延时中位数从 545.1 ms 降至 242.9 ms，恢复从 533.1 ms 降至 231.2 ms。该设置只影响用户桌面，EFI 不包含 Dock 偏好。通知延时反映动作时长，无法单独证明丢帧原因。测试没有覆盖每个浏览器、实际鼠标拖动和显示器物理残影。
+
+本次已验证 K 的 Metal 渲染和系统合成。一次性引导未验证固件默认顺序，长期稳定性仍待观察。保留 J 及其独立救援介质。

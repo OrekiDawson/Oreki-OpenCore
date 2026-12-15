@@ -2,7 +2,7 @@
 
 我在自己的 Ryzen 5 5600G 台式机上调试 OpenCore。这个仓库记录每版配置、实际启动结果和下一次实验为什么这样改。
 
-我想保留原来的 Ubuntu，让 macOS 能在同一块硬盘上独立启动并用于日常工作。J 版让我第一次进了桌面，主板的 DP 已经有画面，WindowServer 还在使用软件合成。现在这台机器已在无需手选启动项的情况下从内部 SSD 启动 macOS。下一步是解决图形加速。
+我想保留原来的 Ubuntu，让 macOS 能在同一块硬盘上独立启动并用于日常工作。J 版让我第一次进了桌面。现在 K 版已经能让 Vega 7 实际渲染，WindowServer 也启用了 Metal 合成。
 
 [下载发行版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
 
@@ -10,7 +10,7 @@
 
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
-[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。这版适合复现实机实验，暂不建议作为日常使用的稳定环境。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
+[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。这版适合复现实机实验，暂不建议作为日常使用的稳定环境。J 版保留软件合成，作为图形实验的回退入口。
 
 2026 年 12 月 15 日，我拔掉 Ventoy 后未手选启动项，从内部 Lexar SSD 启动并进入桌面。[内部引导实机记录](Reports/内部独立引导.md)收录了启动证据、计时和仍待核实的固件变量。
 
@@ -31,17 +31,17 @@
 
 ## 哪些功能可以用了
 
-以下状态来自 [J 版首次桌面](Reports/首次桌面.md) 和 [内部引导实测](Reports/内部独立引导.md)，适用于这台机器及所列版本。
+以下结果来自 [J 版首次桌面](Reports/首次桌面.md)、[内部引导实测](Reports/内部独立引导.md) 和 [K 版 Metal 验收](Reports/Vega7-K.md)，适用于这台机器及所列版本。
 
 | 功能 | 状态 | 说明 |
 | --- | --- | --- |
 | macOS 安装与桌面 | 已验证 | Sequoia 15.8.3 |
-| 主板 DP 输出 | 部分可用 | 1920 × 1080，7 MB 显存，软件合成 |
-| Vega 7 Metal | 未实现 | Metal 设备数为 0，使用 -NRedOff |
+| 主板 DP 输出 | 已实测 | K 版 1920 × 1080，显存 512 MB，壁纸恢复 |
+| Vega 7 Metal | K 版已实测 | Metal 3，65,536 像素回读匹配，WindowServer 硬件合成 |
 | RTX 2060 | 不支持 macOS 图形加速 | 保留其他系统使用，隔离效果待验收 |
 | 浏览器与基本联网 | 已验证 | Safari、Edge |
 | RTL8125 | 待专项验收 | 已注入对应驱动 |
-| Wi-Fi / 蓝牙 | 未验证 | J 版暂停相关注入 |
+| Wi-Fi / 蓝牙 | 未验证 | J 和 K 版暂停相关注入 |
 | NVMe / APFS | 部分可用 | 已启动并挂载，存储稳定性待验收 |
 | USB | 待验收 | 已注入 USBToolBox 与映射 |
 | macOS 内部 ESP 独立引导 | 已实测 | 脱离 Ventoy 进入桌面，未手选启动项，原有 Ubuntu EFI 文件保留 |
@@ -55,7 +55,7 @@
 | --- | --- | --- |
 | v0.1.0-pre.1 | 首次桌面与可复现基线 | 已发布 |
 | v0.2.0 | 内部 ESP 独立引导 | 已发布 |
-| v0.3.0 | [Vega 7 Metal 硬件加速](Reports/Vega7-K.md) | 实验中 |
+| v0.3.0 | [Vega 7 Metal 硬件加速](Reports/Vega7-K.md) | 渲染通过，默认启动待验收 |
 | v0.4.0 | ACPI、PCIe 与启动性能 | 计划 |
 | 后续 | 硬件兼容性与稳定性 | 持续研究 |
 
