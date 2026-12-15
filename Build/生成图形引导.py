@@ -216,7 +216,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 in ("I", "J", "K", "L", "M", "N"):
+    elif 实验 in ("I", "J", "K", "L", "M", "N", "O"):
         # I 至 L 保持相同的 AX200 隔离。J 保留图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
@@ -224,7 +224,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
             raise SystemExit("AX200 首启基线不匹配")
         for 项 in 目标:
             项["Enabled"] = False
-        if 实验 in ("K", "L", "M", "N"):
+        if 实验 in ("K", "L", "M", "N", "O"):
             if not 固件数据:
                 raise SystemExit(f"{实验} 需要校验过的本机核显固件")
             属性 = 配置["DeviceProperties"]["Add"].setdefault(核显, {})
@@ -233,9 +233,9 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
             属性["ATY,bin_image"] = 固件数据
         if 实验 == "L":
             救援配置(配置, 分区)
-        elif 实验 in ("M", "N"):
+        elif 实验 in ("M", "N", "O"):
             恢复映射(配置)
-            if 实验 == "N":
+            if 实验 in ("N", "O"):
                 平台 = 配置["PlatformInfo"]
                 现有 = 平台["Generic"]
                 if (not 平台["Automatic"] or 现有["SystemProductName"] != "iMacPro1,1"
@@ -245,6 +245,10 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
                         or any(not 值 or 现有.get(键) == 值 for 键, 值 in 迷你身份.items())):
                     raise SystemExit("N 需要独立的 Mac mini 身份并保留 M 的平台策略")
                 现有.update(迷你身份)
+            if 实验 == "O":
+                if "-NRedDPDelay" in 参数["boot-args"].split():
+                    raise SystemExit("O 基线已经包含 NRedDPDelay")
+                参数["boot-args"] = (参数["boot-args"] + " -NRedDPDelay").strip()
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -252,8 +256,39 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
         raise SystemExit(结果.stdout + 结果.stderr)
 
 
-def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=None, 迷你=None):
-    固件数据 = 分区 = None
+def 读取迷你身份(文件):
+    """从已构建的 N 私有配置提取原有 Macmini8,1 身份，供 O 单变量复用。"""
+    路径 = Path(文件)
+    if not 路径.is_file():
+        raise SystemExit("O 需要已生成的 N 私有配置")
+    try:
+        配置 = plistlib.loads(路径.read_bytes())
+        通用 = 配置["PlatformInfo"]["Generic"]
+        身份 = {键: 通用[键] for 键 in ("SystemProductName", "MLB", "ROM", "SystemSerialNumber", "SystemUUID")}
+    except (KeyError, TypeError, ValueError, plistlib.InvalidFileException) as 错误:
+        raise SystemExit("N 私有配置的平台身份不完整") from 错误
+    if (身份["SystemProductName"] != "Macmini8,1"
+            or type(身份["SystemSerialNumber"]) is not str or len(身份["SystemSerialNumber"]) != 12
+            or type(身份["MLB"]) is not str or len(身份["MLB"]) != 17
+            or type(身份["ROM"]) is not bytes or len(身份["ROM"]) != 6
+            or type(身份["SystemUUID"]) is not str):
+        raise SystemExit("N 私有配置的 Macmini8,1 身份格式不合法")
+    try:
+        if str(uuid.UUID(身份["SystemUUID"])).upper() != 身份["SystemUUID"]:
+            raise ValueError
+    except ValueError:
+        raise SystemExit("N 私有配置的 Macintosh UUID 格式不合法") from None
+    return 身份
+
+
+def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=None, 迷你=None, 迷你O=None):
+    固件数据 = 分区 = 迷你身份 = None
+    if 迷你O is not None:
+        if any(项 is not None for 项 in (自动, 实验固件, 固件, 实验, 救援, 迷你)):
+            raise SystemExit("O 不能与其他引导模式混用")
+        固件数据 = 读取固件(Path(迷你O[0]))
+        迷你身份 = 读取迷你身份(迷你O[1])
+        实验 = "O"
     if 迷你 is not None:
         if any(项 is not None for 项 in (自动, 实验固件, 固件, 实验, 救援)):
             raise SystemExit("N 不能与其他引导模式混用")
@@ -285,7 +320,8 @@ def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=N
         raise SystemExit("请使用 Picker-EFI 下的新目录，或仓库外的新目录")
     输出.parent.mkdir(parents=True, exist_ok=True)
     资源 = 读取资源(根目录 / "rebuild-inputs")
-    迷你身份 = 生成迷你身份() if 实验 == "N" else None
+    if 实验 == "N":
+        迷你身份 = 生成迷你身份()
     with tempfile.TemporaryDirectory(dir=输出.parent) as 临时:
         工作 = Path(临时) / "publish"
         工作.mkdir(mode=0o700)
@@ -311,7 +347,7 @@ def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=N
                 raise SystemExit("启动参数与所选阶段不符")
             if 实验:
                 首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据, 分区, 迷你身份)
-            if 实验 in ("L", "M", "N"):
+            if 实验 in ("L", "M", "N", "O"):
                 (图形 / "ubuntu").mkdir()
                 (图形 / "ubuntu/.contentDetails").write_bytes(b"Ubuntu")
             print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
@@ -328,5 +364,8 @@ if __name__ == "__main__":
     模式.add_argument("--rescue-l", nargs=3, metavar=("ROM", "LAYOUT", "BOOT_SNAPSHOT"), help="L 实验，仅用于已核验布局的本机内盘")
     模式.add_argument("--macos-m", type=Path, metavar="ROM", help="M 实验，保留 L 的映射和菜单，撤销 Ubuntu 临时选择")
     模式.add_argument("--mini-n", type=Path, metavar="ROM", help="N 实验，从 M 隔离构建 Macmini8,1 图形候选")
+    模式.add_argument("--mini-o", nargs=2, metavar=("ROM", "N_CONFIG"),
+                    help="O 实验，复用 N 私有配置中的 Macmini8,1 身份，仅追加 NRedDPDelay")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l, 参数.macos_m, 参数.mini_n)
+    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l, 参数.macos_m,
+         参数.mini_n, 参数.mini_o)
