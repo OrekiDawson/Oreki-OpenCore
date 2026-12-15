@@ -80,7 +80,8 @@ Git 分支收口：仅保留 main、当前有效开发分支及仍有实际用�
 
 ## 当前优先级（覆盖历史救援阶段顺序）
 
-2026-12-15 16:27 用户确认 L 已进入 macOS。立即结束 Ubuntu 临时主开发阶段，暂停 WowType 安装与提权桥开发，保留检查点及已有成果，不再投入主线资源。Ubuntu 环境未完成的验收转为救援待办，不阻塞 macOS 主线。先在 macOS 核实 L 实际加载路径、合并构建 SHA、实盘摘要、MMIO 跳过列表、可用 slide 数、内核交接、运行时服务、DDR4-3200/UMA 2GB 与 Metal；补齐 Reports/启动恢复-L.md，用户反馈不等同完整验收。L 每次默认 Ubuntu，恢复 macOS 默认须以 M 或下一未使用单字母候选提交，撤除临时选择配置，验证无按键启动和 SSH/会话恢复；保留 Ubuntu 救援，不改固件 BootOrder/BootNext。继续 #41 五应用至少30分钟同轮验收，新增 GPU hang/reset 或 Panic 即失败；#36 修复前禁用自动息屏。保持新 BIOS、事件触发模型门禁、Astra high、原 Goal 与计时。
+2026-12-15 16:27 用户确认 L 已进入 macOS。立即结束 Ubuntu 临时主开发阶段，暂停 WowType 安装与提权桥开发，保留检查点及已有成果，不再投入主线资源。Ubuntu 环境未完成的验收转为救援待办，不阻塞 macOS 主线。[L 实测](Reports/启动恢复-L.md)确认内盘路径、7 个可用 slide、内核交接、DDR4-3200、2 GB 显存、Metal 回读和合成，运行时服务仅核实驱动与变量读取，稳定性待验收。L 每次默认 Ubuntu，恢复 macOS 默认须以 M 或下一未使用单字母候选提交，撤除临时选择配置，验证无按键启动和 SSH/会话恢复；保留 Ubuntu 救援，不改固件 BootOrder/BootNext。继续 #41 五应用至少30分钟同轮验收，新增 GPU hang/reset 或 Panic 即失败；#36 修复前禁用自动息屏。保持新 BIOS、事件触发模型门禁、Astra high、原 Goal 与计时。
+
 
 
 ## L 版预览发布
