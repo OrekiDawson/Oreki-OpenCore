@@ -47,7 +47,7 @@ P0 视觉证据：用户已在 [PR #42 评论](https://github.com/OrekiDawson/Or
 
 模型门禁主动自检：启动、每轮开发前、每小时重读任务书、异常恢复及阶段切换时，优先读取 Codex 自身会话实际模型、Provider 和推理强度；静态配置不得替代运行时证据。任一项无法核实或不匹配时立即停止开发、保存现场和检查点并通知用户。仅在用户明确确认且重新核实三项运行时配置一致后恢复；任何切换仍须用户手动执行并明确确认。不得声称已实现运行时强制拦截，除非实际验证。
 
-## V5.23 当前阶段：新 BIOS 基线与启动恢复
+## V5.24 当前阶段：新 BIOS 基线与启动恢复
 
 2026-12-15 13:54 用户设置 BIOS 2803：D.O.C.P. DDR4-3200、16-20-20-38、DRAM 1.35V、UMA 2GB，IGFX 首选、多监控关闭、GPU Host Translation Cache Auto。13:55 macOS 出现禁止启动标志，14:08 用户确认已进入 Ubuntu；硬件稳定性和实际参数仍待核实。保留新 BIOS 作为目标基线，不擅自回退或调整；若有硬件不稳定证据，通知用户决定。两项 BIOS 变量同时变化，不作单变量因果归因。当前 P0 为恢复 macOS 启动，随后继续 #41；13:26 CoreMedia 实验已失败，不重复无效升载。允许临时在 Ubuntu 研究、诊断、构建、修改及部署 OpenCore，覆盖此前仅 macOS 开发部署的限制，恢复 macOS 后立即回归 macOS 主环境，最终验收仍在 macOS。先取实际启动日志、详细启动输出、内存与 GPU 枚举，再按证据选择 Booter Quirks、AMD 补丁或 NootedRed 调整，不盲目打补丁。遵守既有共享 ESP 完整盘外备份、只读回读、逐文件摘要、CI/Kody、K/J 救援及 Ubuntu 原有引导保护规则。OpenCore 中 Ubuntu 显示 NO NAME，纳入 v0.4.0 低优先级修复，优先明确显示 Ubuntu，不改共享 ESP 卷标、不重装 GRUB、不改固件启动顺序，macOS 保持默认。
 
@@ -56,3 +56,6 @@ P0 视觉证据：用户已在 [PR #42 评论](https://github.com/OrekiDawson/Or
 
 ## Ubuntu 无人值守环境保障（当前优先任务）
 用户报告 Ubuntu 登录后弹出密钥环密码、打开 Codex 再次弹出密码、Clash Verge 重启后 TUN 未恢复。优先检查自动登录、PAM、实际密钥环及 Secret Service、Codex 凭据后端，修复重复解锁；检查 Clash Verge 特权服务、自动启动、TUN 持久化及启动顺序，网络代理就绪后恢复 Codex。保留凭据、订阅、节点及现有网络配置，不删除密钥环、不清除登录、不擅自设空密码或降低凭据保护；如安全机制冲突须用户确认。实际重启验证无重复密码提示、TUN 自动恢复、原会话和 Goal/计时恢复、实际模型核验通过。遵守人工模型门禁与重启循环保护。完成后继续新 BIOS 下 macOS 启动恢复。
+
+
+Ubuntu GNOME 环境迁移：用户授权卸载电脑端 KDE Connect，切换为与当前 GNOME Shell 版本兼容的 GSConnect 扩展；Android 手机继续使用 KDE Connect。先核实桌面环境、备份配对配置并检查卸载依赖，停止旧服务、卸载桌面端 KDE Connect，不误删其他桌面组件；安装并启用 GSConnect，必要时重新配对，启用剪贴板插件，避免两套服务并行。若非 GNOME 或版本不兼容，记录阻碍并等待确认。检查 Clash Verge TUN 局域网直连、防火墙及 Android 剪贴板权限，保持原代理配置。实际验证双向剪贴板、重启后自动连接；Android 系统限制如实记录，不虚报全自动同步。与密钥环、TUN、Codex 恢复一并验收。
