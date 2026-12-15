@@ -4,13 +4,13 @@
 
 我想保留原来的 Ubuntu，让 macOS 能在同一块硬盘上独立启动并用于日常工作。J 版让我第一次进了桌面，主板的 DP 已经有画面，WindowServer 还在使用软件合成。现在这台机器已在无需手选启动项的情况下从内部 SSD 启动 macOS。下一步是解决图形加速。
 
-[下载预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
+[下载发行版](https://github.com/OrekiDawson/Oreki-OpenCore/releases) · [安装手册](安装手册.md) · [构建与校验](Build/构建与校验.md) · [研究记录](Reports/)
 
 ## 目前做到哪里了
 
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
-[v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 已发布。当前仍为研究预览阶段，并非日常使用的稳定版本。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
+[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。当前仍处于实机研究阶段。图形加速尚未实现，存在白色壁纸、文字重叠及残影。
 
 2026 年 12 月 15 日，我拔掉 Ventoy 后未手选启动项，从内部 Lexar SSD 启动并进入桌面。[内部引导实机记录](Reports/内部独立引导.md)收录了启动证据、计时和仍待核实的固件变量。
 
@@ -54,7 +54,7 @@
 | 版本 | 目标 | 状态 |
 | --- | --- | --- |
 | v0.1.0-pre.1 | 首次桌面与可复现基线 | 已发布 |
-| v0.2.0 | 内部 ESP 独立引导 | 内部自动启动已实测，发布收口中 |
+| v0.2.0 | 内部 ESP 独立引导 | 已发布 |
 | v0.3.0 | Vega 7 Metal 硬件加速 | 计划 |
 | v0.4.0 | ACPI、PCIe 与启动性能 | 计划 |
 | 后续 | 硬件兼容性与稳定性 | 持续研究 |
