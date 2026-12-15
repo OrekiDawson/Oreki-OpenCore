@@ -17,6 +17,13 @@
 | 10:55:01.305 | USB 键盘重新枚举。此前 XHCI 的 `stopEndpoint` 同样返回 19。 |
 | 10:55:01.615 至 10:55:01.616 | WindowServer 收到鼠标 HID 事件 17，IODisplayWrangler 从 2 回到 4，powerd 记录 `Display state: On`。整机仍为 `ON_STATE`，实屏仍黑。 |
 
+同次统一日志摘录，重复的映射失败只列一条。
+
+    2026-12-15 10:52:47.773 Df kernel[0:7a5] (AppleGraphicsDevicePolicy) AGDP:: VendorEventHandler:621 VendorEventHandler [IGPU:AMD]: Port: 0.00000000 Event:PMDisplaySleep [5]
+    2026-12-15 10:55:00.396 F  kernel[0:32f] (IOAcceleratorFamily2) virtual bool IOAccelResource2::prepare(): failed to wire down system mapping, size=8912896.
+    2026-12-15 10:55:00.396 Df WindowServer[159:a863] [com.apple.SkyLight:default] Flushing display space to aid GPU restart recovery.
+    2026-12-15 10:55:01.616 Df powerd[101:ae8c] [com.apple.powerd:systemLoad] Display state: On NotificationWake : 0
+
 ## 判断依据
 
 - 本次启动的 `pmset -g stats` 显示 Sleep、Dark Wake、User Wake 次数均为 0。WindowServer 进程号未变，事后 SSH 有已建立的连接。此次归为显示恢复失败，整机睡眠唤醒仍待独立验收。
@@ -33,4 +40,4 @@
 
 ## v0.7.0 复测
 
-保持 SSH 连接并同步记录键鼠、GPU、DP 和 WindowServer 事件。先仅让显示器息屏，分别用鼠标和键盘唤醒。每轮都要现场确认画面恢复、桌面可操作且原 SSH 会话仍可用。若黑屏复现，先单独尝试端口检测，记录结果后再测试临时切换模式。整机睡眠另行测试并核对 Sleep/Wake 计数。
+有人值守且 SSH 可用时恢复 10 分钟自动息屏，核实计时器和电源断言，保留整机睡眠关闭的条件。从正常显示开始，空闲等待并对照 pmset 的关屏时间及用户活动断言到期记录，确认由空闲超时触发。鼠标和键盘分两轮测试。每轮核对实屏、桌面交互和 SSH。若黑屏可复现，两次都从正常显示重新触发并确认黑屏，一轮只做端口检测，另一轮只做模式切换。记录结果后恢复临时电源设置。整机睡眠另行测试。无法恢复时保留现场日志，停止实验并用 J 救援。
