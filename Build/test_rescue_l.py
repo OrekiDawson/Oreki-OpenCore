@@ -21,7 +21,9 @@ class RescueL(unittest.TestCase):
         hd = bytes.fromhex('04012a000100000000080000000000000098210000000000') + part.bytes_le + b'\x02\x02'
         shim = b'\x04\x04\x34\x00' + '\\EFI\\UBUNTU\\SHIMX64.EFI\0'.encode('utf-16le')
         raw = bytes.fromhex('07000000010000006200') + 'ubuntu test\0'.encode('utf-16le') + hd + shim + bytes.fromhex('7fff0400')
-        boot = dict(boot=dict(Boot000A=raw.hex() + 'aa55'))
+        boot = dict(boot=dict(Boot000A=raw.hex()))
+        with self.assertRaisesRegex(SystemExit, '额外参数'):
+            picker.核对救援路径(layout, dict(boot=dict(Boot000A=raw.hex() + 'aa55')))
         for bad in (raw[:-1], raw[:8] + b'\x61' + raw[9:], raw.replace(shim, shim[:-4] + bytes(4))):
             with self.assertRaises(SystemExit):
                 picker.核对救援路径(layout, dict(boot=dict(Boot000A=bad.hex())))

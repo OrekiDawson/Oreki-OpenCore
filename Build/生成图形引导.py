@@ -134,6 +134,10 @@ def 核对救援路径(布局, 记录):
     预期 = 设备路径(分区)
     if 起点 is None or 长度 != len(预期) or 原值[起点:起点+长度] != 预期:
         raise SystemExit("原 Ubuntu 启动项与目标 ESP 不一致")
+    # OpenCore 1.0.8 的 AddBootEntryFromBootOption 会丢弃加载参数。
+    # 仅接受本机无附加参数的 shim，避免把不同启动语义当作已核验的路径。
+    if 起点 + 长度 != len(原值):
+        raise SystemExit("Ubuntu 启动项带有额外参数，须先验证 OpenCore 的加载行为")
     return 分区
 
 

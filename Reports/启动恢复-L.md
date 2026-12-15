@@ -15,7 +15,7 @@ OpenCore 1.0.8 的 [CustomSlide.c](https://github.com/acidanthera/OpenCorePkg/bl
 
 ## Ubuntu 救援与回滚
 
-14:06 的 NO NAME 实际启动了 EFI/ubuntu/shimx64.efi。原目录缺少自定义名称，L 在旁边新增 .contentDetails，内容为 Ubuntu。由共享 ESP 的 sfdisk 布局和原始 Ubuntu 变量快照交叉核对设备路径。仅在 RequestBootVarRouting 开启、WriteFlash 关闭时向 OpenCore 私有命名空间添加易失的 OCBt0090 和 OCBtNext，显示选择器 5 秒。部署前核对分区号、起点、长度、启动路径、完整映射和私有变量空位，遇到已有一次性启动请求则停止。禁止写固件 BootOrder 或 BootNext。L 每次启动都会重新选择 Ubuntu。先验证无按键进入 Ubuntu 并恢复 SSH、网络和会话。后续测试同一份 L 时须在倒计时内手选 macOS 并记录人工参与。手选 macOS 仅用于诊断内存分配和目标卷启动，不计入无按键启动验收。若改为无人值守测试 macOS，则先按下一字母提交撤掉临时选择的配置并验证回退路径。仅在日志和系统均确认进入目标卷后计入 macOS 实测。
+14:06 的 NO NAME 实际启动了 EFI/ubuntu/shimx64.efi。原目录缺少自定义名称，L 在旁边新增 .contentDetails，内容为 Ubuntu。由共享 ESP 的 sfdisk 布局和原始 Ubuntu 变量快照交叉核对设备路径。本机原记录无附加参数。由于 [OpenCore 1.0.8](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Library/OcBootManagementLib/BootEntryManagement.c#L1262) 会丢弃加载参数，若遇带参数的记录则拒绝构建。仅在 RequestBootVarRouting 开启、WriteFlash 关闭时向 OpenCore 私有命名空间添加易失的 OCBt0090 和 OCBtNext，显示选择器 5 秒。部署前核对分区号、起点、长度、启动路径、完整映射和私有变量空位，遇到已有一次性启动请求则停止。禁止写固件 BootOrder 或 BootNext。L 每次启动都会重新选择 Ubuntu。先验证无按键进入 Ubuntu 并恢复 SSH、网络和会话。后续测试同一份 L 时须在倒计时内手选 macOS 并记录人工参与。手选 macOS 仅用于诊断内存分配和目标卷启动，不计入无按键启动验收。若改为无人值守测试 macOS，则先按下一字母提交撤掉临时选择的配置并验证回退路径。仅在日志和系统均确认进入目标卷后计入 macOS 实测。
 
 ## 选择器演练
 
