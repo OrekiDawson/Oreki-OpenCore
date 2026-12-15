@@ -141,7 +141,7 @@ def 核对救援路径(布局, 记录):
     return 分区
 
 
-def 救援配置(配置, 分区):
+def 恢复映射(配置):
     引导 = 配置["Booter"]
     菜单 = 配置["Misc"]["Boot"]
     变量 = 配置["NVRAM"]
@@ -150,15 +150,20 @@ def 救援配置(配置, 分区):
             or 菜单["LauncherOption"] != "Disabled" or 变量["WriteFlash"]
             or not 配置["UEFI"]["Quirks"]["RequestBootVarRouting"]
             or any(键.upper() == 引导命名空间 for 键 in 变量["Add"])):
-        raise SystemExit("L 的内存映射或临时启动变量前提不成立")
+        raise SystemExit("内存映射或临时启动变量前提不成立")
+    菜单["Timeout"] = 5
+    引导["MmioWhitelist"] = [dict(Address=地址, Comment="Keep runtime MMIO", Enabled=True) for 地址 in 保留映射]
+    引导["Quirks"]["DevirtualiseMmio"] = True
+
+
+def 救援配置(配置, 分区):
+    恢复映射(配置)
+    变量 = 配置["NVRAM"]
     # 仅 OpenCore 私有易失变量。已有值由 OpenCore 保留，部署前必须排除冲突。
     变量["Add"][引导命名空间] = {
         "OCBt0090": 启动数据(分区),
         "OCBtNext": b"\x90\x00",
     }
-    菜单["Timeout"] = 5
-    引导["MmioWhitelist"] = [dict(Address=地址, Comment="Keep runtime MMIO", Enabled=True) for 地址 in 保留映射]
-    引导["Quirks"]["DevirtualiseMmio"] = True
 
 
 def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None):
@@ -197,7 +202,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None)
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 in ("I", "J", "K", "L"):
+    elif 实验 in ("I", "J", "K", "L", "M"):
         # I 至 L 保持相同的 AX200 隔离。J 保留图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
@@ -205,7 +210,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None)
             raise SystemExit("AX200 首启基线不匹配")
         for 项 in 目标:
             项["Enabled"] = False
-        if 实验 in ("K", "L"):
+        if 实验 in ("K", "L", "M"):
             if not 固件数据:
                 raise SystemExit(f"{实验} 需要校验过的本机核显固件")
             属性 = 配置["DeviceProperties"]["Add"].setdefault(核显, {})
@@ -214,6 +219,8 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None)
             属性["ATY,bin_image"] = 固件数据
         if 实验 == "L":
             救援配置(配置, 分区)
+        elif 实验 == "M":
+            恢复映射(配置)
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -221,8 +228,13 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None)
         raise SystemExit(结果.stdout + 结果.stderr)
 
 
-def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None):
+def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=None):
     固件数据 = 分区 = None
+    if 自动 is not None:
+        if any(项 is not None for 项 in (实验固件, 固件, 实验, 救援)):
+            raise SystemExit("M 不能与其他引导模式混用")
+        固件数据 = 读取固件(自动)
+        实验 = "M"
     if 救援 is not None:
         if any(项 is not None for 项 in (实验固件, 固件, 实验)):
             raise SystemExit("L 不能与其他引导模式混用")
@@ -269,7 +281,7 @@ def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None):
                 raise SystemExit("启动参数与所选阶段不符")
             if 实验:
                 首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据, 分区)
-            if 实验 == "L":
+            if 实验 in ("L", "M"):
                 (图形 / "ubuntu").mkdir()
                 (图形 / "ubuntu/.contentDetails").write_bytes(b"Ubuntu")
             print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
@@ -284,5 +296,6 @@ if __name__ == "__main__":
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     模式.add_argument("--metal-vbios", type=Path, help="K 实验，仅图形版启用 NootedRed 并提供本机核显固件")
     模式.add_argument("--rescue-l", nargs=3, metavar=("ROM", "LAYOUT", "BOOT_SNAPSHOT"), help="L 实验，仅用于已核验布局的本机内盘")
+    模式.add_argument("--macos-m", type=Path, metavar="ROM", help="M 实验，保留 L 的映射和菜单，撤销 Ubuntu 临时选择")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l)
+    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l, 参数.macos_m)

@@ -66,6 +66,11 @@ class RescueL(unittest.TestCase):
                     control['Booter']['Quirks']['DevirtualiseMmio'] = True
                     control['Misc']['Boot']['Timeout'] = 5
                     self.assertEqual(result, control)
+                    # M 必须恰好等于移除 L 私有选择项后的完整配置。
+                    picker.首启配置(path, variant, copy.deepcopy(base), 'M', b'fixture')
+                    macos = plistlib.loads(path.read_bytes())
+                    self.assertEqual(macos, result)
+                    self.assertNotIn(picker.引导命名空间, macos['NVRAM']['Add'])
                     for group, key, bad in [('NVRAM', 'WriteFlash', True), ('UEFI', 'Quirks', {'RequestBootVarRouting': False})]:
                         cfg = copy.deepcopy(base)
                         cfg[group][key] = bad
