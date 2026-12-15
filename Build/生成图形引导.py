@@ -8,6 +8,7 @@ import plistlib
 import re
 import secrets
 import shutil
+import stat
 import struct
 import sys
 import uuid
@@ -389,10 +390,16 @@ def 核对EFI载荷(efi, 模式):
             raise SystemExit(f"{模式} 缺少配置引用的载荷: {路径.name}")
 
     for 项 in 配置["ACPI"]["Add"]:
+        if 项.get("Enabled") is False:
+            continue
         必须存在(oc / "ACPI" / 项["Path"])
     for 项 in 配置["UEFI"]["Drivers"]:
+        if 项.get("Enabled") is False:
+            continue
         必须存在(oc / "Drivers" / 项["Path"])
     for 项 in 配置["Kernel"]["Add"]:
+        if 项.get("Enabled") is False:
+            continue
         根 = oc / "Kexts" / 项["BundlePath"]
         if not 根.resolve().is_relative_to(oc) or not 根.is_dir():
             raise SystemExit(f"{模式} 缺少配置引用的 kext: {项['BundlePath']}")
@@ -400,6 +407,8 @@ def 核对EFI载荷(efi, 模式):
             if 项.get(键):
                 必须存在(根 / 项[键])
     for 项 in 配置["Misc"]["Tools"]:
+        if 项.get("Enabled") is False:
+            continue
         必须存在(oc / "Tools" / 项["Path"])
     if 模式 == "GoldenGate":
         for 相对 in (
@@ -426,12 +435,24 @@ def 核对O基准(快照, 固件数据):
         raise SystemExit("N 的 DEBUG 与 RELEASE 身份不一致")
 
 
+def 是链接(路径):
+    return 路径.is_symlink() or getattr(路径, "is_junction", lambda: False)()
+
+
+def 启用配置写入(路径):
+    os.chmod(路径, 路径.stat().st_mode | stat.S_IWUSR)
+
+
 def 复制私有树(源, 目标):
     if sys.platform == "win32" and sys.version_info < (3, 12, 4):
         raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
     目标.mkdir(mode=0o700)
     for 项 in 源.iterdir():
+        if 是链接(项):
+            raise SystemExit(f"N 基准包含符号链接或目录联接: {项.name}")
         if 项.is_dir():
+            if any(是链接(子项) for 子项 in 项.rglob("*")):
+                raise SystemExit(f"N 基准包含符号链接或目录联接: {项.name}")
             shutil.copytree(项, 目标 / 项.name)
         elif 项.is_file():
             shutil.copy2(项, 目标 / 项.name)
@@ -444,7 +465,7 @@ def 核对O目录(基准, 候选, 固件数据):
     def 文件表(目录):
         结果 = {}
         for 路径 in 目录.rglob("*"):
-            if 路径.is_symlink():
+            if 是链接(路径):
                 raise SystemExit(f"拒绝对包含链接的目录执行 O 派生: {路径.name}")
             if 路径.is_file():
                 结果[路径.relative_to(目录).as_posix()] = 路径
@@ -469,11 +490,11 @@ def 核对O目录(基准, 候选, 固件数据):
 def 构建O(输出, 参数):
     """从实测 N 私有候选原样复制双版本目录，只在两份图形配置增加延时参数。"""
     固件路径, 基准 = Path(参数[0]), Path(参数[1])
-    if not 基准.is_dir() or 基准.is_symlink():
+    if not 基准.is_dir() or 是链接(基准):
         raise SystemExit("O 需要已实测且含双版本的 N 私有候选目录")
-    if any(路径.is_symlink() for 路径 in 基准.rglob("*")):
-        raise SystemExit("N 基准目录包含链接")
-    if 输出.is_symlink() or 输出.exists():
+    if any(是链接(路径) for 路径 in 基准.rglob("*")):
+        raise SystemExit("N 基准目录包含符号链接或目录联接")
+    if 是链接(输出) or 输出.exists():
         raise FileExistsError(输出)
     基准 = 基准.resolve()
     输出 = 输出.resolve()
@@ -494,6 +515,7 @@ def 构建O(输出, 参数):
         for 版本 in ("DEBUG", "RELEASE"):
             配置路径 = 候选 / 版本 / "GoldenGate/EFI/OC/config.plist"
             配置 = O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
+            启用配置写入(配置路径)
             配置路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
             工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
             结果 = 运行工具(工具包, "ocvalidate", 配置路径)

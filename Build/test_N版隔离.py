@@ -1,7 +1,9 @@
 """用脱敏基线验证 N 与 M 的差异边界。"""
 import copy
+import os
 import plistlib
 import shutil
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -99,31 +101,36 @@ class MiniN(unittest.TestCase):
                         最小配置[区][列表[0]] = []
                     else:
                         最小配置[区]['Add'] = []
+                最小配置['ACPI']['Add'] = [dict(Path='Disabled.aml', Enabled=False)]
                 GoldenGate配置.write_bytes(plistlib.dumps(最小配置, sort_keys=False))
                 for 模式 in ('GoldenGate', 'Text'):
-                    efi = 根 / 变体 / 模式 / 'EFI'
+                    EFI目录 = 根 / 变体 / 模式 / 'EFI'
                     for 文件 in ('BOOT/BOOTx64.efi', 'OC/OpenCore.efi'):
-                        path = efi / 文件
-                        path.parent.mkdir(parents=True, exist_ok=True)
-                        path.write_bytes(b'fixture')
-                    (efi / 'OC/Resources').mkdir(parents=True)
+                        文件路径 = EFI目录 / 文件
+                        文件路径.parent.mkdir(parents=True, exist_ok=True)
+                        文件路径.write_bytes(b'fixture')
+                    (EFI目录 / 'OC/Resources').mkdir(parents=True)
                 for 文件 in (
                         'Image/Acidanthera/GoldenGate/Cursor.icns', 'Font/Font_1x.bin',
                         'Font/Font_2x.bin', 'Label/EFIBoot.lbl'):
-                    path = 根 / 变体 / 'GoldenGate/EFI/OC/Resources' / 文件
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(b'fixture')
+                    资源文件路径 = 根 / 变体 / 'GoldenGate/EFI/OC/Resources' / 文件
+                    资源文件路径.parent.mkdir(parents=True, exist_ok=True)
+                    资源文件路径.write_bytes(b'fixture')
                 (根 / 变体 / 'GoldenGate/EFI/ubuntu').mkdir(parents=True)
                 (根 / 变体 / 'GoldenGate/EFI/ubuntu/.contentDetails').write_bytes(b'Ubuntu')
                 Text配置 = 根 / 变体 / 'Text/EFI/OC/config.plist'
                 Text配置.write_bytes(plistlib.dumps(最小配置, sort_keys=False))
+                GoldenGate配置.chmod(0o444)
             载荷 = 根 / 'DEBUG/GoldenGate/EFI/OC/Resources/fixture.bin'
             载荷.write_bytes(b'identical payload')
             picker.核对O基准(根, b'fixture')
             picker.复制私有树(根, 候选)
+            if os.name != 'nt':
+                self.assertEqual(stat.S_IMODE(候选.stat().st_mode), 0o700)
             for 变体 in ('DEBUG', 'RELEASE'):
                 路径 = 候选 / 变体 / 'GoldenGate/EFI/OC/config.plist'
                 配置 = picker.O配置(plistlib.loads(路径.read_bytes()), b'fixture')
+                picker.启用配置写入(路径)
                 路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
             picker.核对O目录(根, 候选, b'fixture')
             载荷.write_bytes(b'changed payload')
@@ -133,22 +140,32 @@ class MiniN(unittest.TestCase):
                 picker.构建O(根 / 'O', ['ignored', str(根)])
 
     def test_O版拒绝缺失或无效迷你身份(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具'):
-            path = Path(tmp) / 'config.plist'
-            ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
-                         SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
-            base = plistlib.loads((根目录 / 'Profiles' / 'RELEASE.sanitized.plist').read_bytes())
-            for key, bad in (
+        with tempfile.TemporaryDirectory() as 临时目录, patch.object(picker, '运行工具'):
+            配置路径 = Path(临时目录) / 'config.plist'
+            身份 = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
+                        SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
+            基线 = plistlib.loads((根目录 / 'Profiles' / 'RELEASE.sanitized.plist').read_bytes())
+            for 键, 错误值 in (
                     ('SystemProductName', 'iMacPro1,1'),
                     ('SystemSerialNumber', 'X' * 11),
                     ('MLB', 'Y' * 16),
                     ('ROM', b'12345'),
                     ('SystemUUID', 'not-a-uuid')):
-                with self.subTest(key=key):
-                    config = copy.deepcopy(base)
-                    config['PlatformInfo']['Generic'].update(ident, **{key: bad})
-                    path.write_bytes(plistlib.dumps(config))
+                with self.subTest(键=键):
+                    配置 = copy.deepcopy(基线)
+                    配置['PlatformInfo']['Generic'].update(身份, **{键: 错误值})
+                    配置路径.write_bytes(plistlib.dumps(配置))
                     with self.assertRaises(SystemExit):
-                        picker.读取迷你身份(path)
+                        picker.读取迷你身份(配置路径)
             with self.assertRaises(SystemExit):
-                picker.读取迷你身份(Path(tmp) / 'missing.plist')
+                picker.读取迷你身份(Path(临时目录) / 'missing.plist')
+
+    def test_O版拒绝Windows目录联接(self):
+        class 模拟联接:
+            def is_symlink(self):
+                return False
+
+            def is_junction(self):
+                return True
+
+        self.assertTrue(picker.是链接(模拟联接()))
