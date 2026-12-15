@@ -86,3 +86,7 @@ OpenCore 时钟为 UTC。skip 0 仅覆盖 0xF0000000 至 0xF7FFFFFF，共 128 Mi
 L-OC-template.zip 从本次回读提取 89 个 OC 原文件和 Ubuntu 名称文件，另附脱敏配置模板。私有身份、核显固件、绑定本机 ESP 的临时选择项和回滚副本均已移除。模板无法直接引导，实机启动结论仅适用于完整私有配置。L-OC-template.sha256 核对 91 个公开文件，SHA256SUMS 覆盖六个附件。
 
 L-build-kit.zip 含 PR #44 合并提交的 Build、Profiles 和 Pinned。构建脚本适用本机第一分区 ESP、原 Ubuntu 启动记录与本机 VBIOS，需要自行准备经核验的私有输入。metal-probe.swift 验证离屏渲染和回读。Boot-recovery-L.md 与 Display-wake.md 分别记录本轮引导与既往息屏缺陷，不作为长期稳定性证明。
+
+## 同次启动的部分应用观察
+
+北京时间 16:26:27 至 17:16:38 的 283 个采样点均检测到 Codex、Edge 和 Finder，未覆盖微信与 Safari。统一日志中未检出新增 GPU hang、通道超时和分配失败，同时段诊断报告未见新增 GPU Reset、WindowServer 异常报告或 Panic。显存可用量采样最低约 1.15 GiB。前台记录无法证明每项交互或实屏均正常，五应用验收仍未完成。本轮运行的是 L，不能将结果计入已写入磁盘的 M。

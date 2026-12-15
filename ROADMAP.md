@@ -81,7 +81,7 @@ Git 分支收口：仅保留 main、当前有效开发分支及仍有实际用�
 
 ## 当前优先级（覆盖历史救援阶段顺序）
 
-2026-12-15 16:27 用户确认 L 已进入 macOS。立即结束 Ubuntu 临时主开发阶段，暂停 WowType 安装与提权桥开发，保留检查点及已有成果，不再投入主线资源。Ubuntu 环境未完成的验收转为救援待办，不阻塞 macOS 主线。[L 实测](Reports/启动恢复-L.md)确认内盘路径、7 个可用 slide、内核交接、DDR4-3200、2 GB 显存、Metal 回读和合成，运行时服务仅核实驱动与变量读取，稳定性待验收。[L 预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.4.0-pre.1)已发布，7 个附件与 91 项模板清单已回读通过。[M 候选](Reports/自动启动-M.md)撤除 L 的临时选择配置，待验证无按键启动和 SSH/会话恢复；保留 Ubuntu 救援，不改固件 BootOrder/BootNext。继续 #41 五应用至少30分钟同轮验收，新增 GPU hang/reset 或 Panic 即失败；#36 修复前禁用自动息屏。保持新 BIOS、事件触发模型门禁、Astra high、原 Goal 与计时。
+2026-12-15 16:27 用户确认 L 已进入 macOS。立即结束 Ubuntu 临时主开发阶段，暂停 WowType 安装与提权桥开发，保留检查点及已有成果，不再投入主线资源。Ubuntu 环境未完成的验收转为救援待办，不阻塞 macOS 主线。[L 实测](Reports/启动恢复-L.md)确认内盘路径、7 个可用 slide、内核交接、DDR4-3200、2 GB 显存、Metal 回读和合成，运行时服务仅核实驱动与变量读取，稳定性待验收。[L 预览版](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.4.0-pre.1)已发布，7 个附件与 91 项模板清单已回读通过。[M 已写入内盘](Reports/自动启动-M.md)，撤除 L 的临时选择配置，完整回读及盘外校验通过。按新日志区分 L 与 M，待验收无按键启动及 SSH 和会话恢复；保留 Ubuntu 救援，不改固件 BootOrder/BootNext。继续 #41 五应用至少30分钟同轮验收，新增 GPU hang/reset 或 Panic 即失败；#36 修复前禁用自动息屏。保持新 BIOS、事件触发模型门禁、Astra high、原 Goal 与计时。
 
 
 
