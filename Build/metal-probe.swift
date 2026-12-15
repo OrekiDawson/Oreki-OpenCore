@@ -1,10 +1,29 @@
 // macOS 实机诊断。离屏绘制双色图案并验证回读数据。
 import Foundation
 import Metal
+import IOKit
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
+}
+
+// 从 Metal 对应的 IORegistry 服务向上查找最近的 PCI 设备。
+func isVega7(_ device: MTLDevice) -> Bool {
+    var node = IOServiceGetMatchingService(kIOMainPortDefault, IORegistryEntryIDMatching(device.registryID))
+    while node != 0 {
+        let current = node
+        defer { IOObjectRelease(current) }
+        if IOObjectConformsTo(current, "IOPCIDevice") != 0 {
+            func property(_ name: String) -> Data? {
+                IORegistryEntryCreateCFProperty(current, name as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Data
+            }
+            return property("vendor-id") == Data([0x02, 0x10, 0, 0]) &&
+                   property("device-id") == Data([0x38, 0x16, 0, 0])
+        }
+        guard IORegistryEntryGetParentEntry(current, kIOServicePlane, &node) == KERN_SUCCESS else { return false }
+    }
+    return false
 }
 
 let devices = MTLCopyAllDevices()
@@ -12,6 +31,7 @@ print("Metal devices: \(devices.count)")
 for d in devices { print("Device: \(d.name), removable: \(d.isRemovable)") }
 guard let gpu = MTLCreateSystemDefaultDevice() else { fail("No default Metal device") }
 print("Default: \(gpu.name)")
+guard isVega7(gpu) else { fail("Default Metal GPU does not resolve to PCI 1002:1638") }
 let shader = """
 #include <metal_stdlib>
 using namespace metal;
