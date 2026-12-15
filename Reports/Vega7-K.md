@@ -67,3 +67,36 @@ K 沿用 J 版的 AX200 隔离、RTX 配置、USB、存储和选择器。在图�
 试验通过后，在 macOS 中把 J 的整个 EFI/OC 目录归档到 EFI/OCJ，将已校验的 EFI/OCK 整体移为 EFI/OC。原有 EFI/OC/OpenCore.efi 路径继续指向同版引导器。读回完整分区后逐项核对了 191 个文件、95 个目录，原 EFI/ubuntu、EFI/BOOT、GPT 布局及两个版本的配置摘要均与预期一致。实盘镜像与副本演练逐字节摘要相同，异机解压后校验通过。没有新增或改写 UEFI 启动项。
 
 切换后，主板原有的 OpenCore 入口将加载 K。若进不了桌面或出现无法恢复的黑屏，先保存可取得的日志，从本轮回读确认过的 Ventoy J 救援镜像启动。按项目规则核对救援介质和内盘目标，先将现状备份到盘外并验证，再用 J 的归档清单比对 EFI/OCJ 的完整目录及所有文件。在副本上演练后，确认 EFI/OCK 可用作空闲路径，将 EFI/OC 整体移回 EFI/OCK，随后将 EFI/OCJ 移回 EFI/OC。若第二步失败，恢复刚移走的原目录。回读并比对完整 ESP、两个配置和其他引导目录，盘外归档通过后再正常重启。全程保留固件启动项和原顺序。
+
+## 正式路径启动验收
+
+2026-12-15 12:30（北京时间），主板自动启动，用户确认没有按 F8 手选固件项。仅检测到 Lexar 内盘，未接 Ventoy。新日志指向内盘 EFI/OC，188 个 EFI 文件通过比对，配置 SHA-256 与 10:17 实测的 K 相同，EFI/OCJ 保留 J。切换时的 191 个文件还包括 EFI 目录外的 Shell 和两份旧日志。本次依据是新增日志、配置摘要和运行结果。未直接读到未重定向的 BootOrder 和 BootNext，无法从单次行为推断持久顺序或排除一次性覆盖。
+
+实测版本为 PR #33 合并提交 db8ead78c04f1d2bc6154267f41bbc463ff0dc95 的 K，OpenCore 1.0.8 DEBUG，macOS 15.8.3（24H241）。VBIOS 注入成功，Lilu 1.7.2、NootedRed 0.8.10、AMDRadeonX5000 和 AMDRadeonX6000Framebuffer 已加载。Vega 7（1002:1638）显示 512 MB、Metal 3，主板 DP 输出 1920 × 1080。默认 GPU 绘制并逐像素回读成功，WindowServer 启用 Metal 合成。用户确认 Dock 切换为缩放效果后，最小化和恢复均已流畅。
+
+OpenCore 时钟按 UTC 对齐。以下摘录保留菜单和交接时间，菜单显示至选择系统约 9.39 秒，包含选择等待时间。
+
+    00:000 00:000 OC: Storage root \EFI\OC\OPENCORE.EFI
+    00:006 00:002 OC: Boot timestamp - 2026.12.15 04:30:27
+    00:792 00:002 OC: Setting devprop PciRoot(0x0)/Pci(0x8,0x1)/Pci(0x0,0x0):ATY,bin_image - Success
+    01:253 00:002 OCB: Showing menu...
+    10:641 00:000 OCB: Should boot from 2. MacintoshHD (T:2|F:0|G:0|E:0|DEF:0)
+    11:102 00:000 OC: Prelinked injection NootedRed.kext v0.8.10
+    11:216 00:000 AAPL: #[EB|LOG:EXITBS:START] 2026-12-15T04:30:39
+
+内核与统一日志使用北京时间。同期未见新增内核 Panic 或 WindowServer 看门狗报告。
+
+    2026-12-15 12:31:11.328 Df kernel[0:7e9] Boot args: -v keepsyms=1 debug=0x100
+    2026-12-15 12:31:13.472 Df WindowServer[161:32f] [com.apple.SkyLight:default] Metal compositor activated.
+    2026-12-15 12:31:26.042 Df loginwindow[166:367] [com.apple.loginwindow.logging:Standard] -[LoginApp loginDone] | Enter
+    2026-12-15 12:31:43.219 Df kernel[0:815] (IOAcceleratorFamily2) GPU hang:
+    2026-12-15 12:32:28.714 Df kernel[0:815] (IOAcceleratorFamily2) GPU hang:
+
+渲染探针输出如下。
+
+    Metal devices: 1
+    Device: AMD Radeon RX Renoir Graphics, removable: false
+    Default: AMD Radeon RX Renoir Graphics
+    Offscreen render verified: 65536 pixels
+
+12:31:43 至 12:32:29 的采样中有 7 条 GPU hang 日志。至 12:32:34 取得 4 份 gpuRestart 报告，应用字段为空。日志条数不能直接当作独立故障次数。Edge 花屏、卡顿与这些事件之间的关系尚未确定。v0.3.0 的结论限于本机内盘启动、硬件加速和所测交互，长期稳定性、其他应用及息屏恢复仍需验证。

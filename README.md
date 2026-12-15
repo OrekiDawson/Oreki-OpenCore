@@ -8,11 +8,13 @@
 
 ## 目前做到哪里了
 
+[v0.3.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.3.0) 的 K 版已通过[内盘启动和图形验收](Reports/Vega7-K.md#正式路径启动验收)。12 月 15 日 12:30，主板自动从内盘加载 EFI/OC 中的 K。窗口最小化和恢复在使用缩放效果后已流畅。Edge 花屏、GPU 重置和自动息屏后黑屏仍待解决，暂不建议用作日常稳定环境。
+
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
-[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。这版适合复现实机实验，暂不建议作为日常使用的稳定环境。J 版保留软件合成，作为图形实验的回退入口。
+[v0.2.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.2.0) 已发布，保留 [v0.1.0-pre.1](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.1.0-pre.1) 作为首次桌面救援基线。J 版保留软件合成，作为图形实验的回退入口。
 
-2026 年 12 月 15 日，我拔掉 Ventoy 后未手选启动项，从内部 Lexar SSD 启动并进入桌面。[内部引导实机记录](Reports/内部独立引导.md)收录了启动证据、计时和仍待核实的固件变量。
+2026 年 12 月 15 日 08:49，J 版测试时我拔掉 Ventoy 后未手选启动项，从内部 Lexar SSD 启动并进入桌面。[内部引导实机记录](Reports/内部独立引导.md)收录了启动证据、计时和仍待核实的固件变量。
 
 ## 我的硬件
 
@@ -38,6 +40,7 @@
 | macOS 安装与桌面 | 已验证 | Sequoia 15.8.3 |
 | 主板 DP 输出 | 已实测 | K 版 1920 × 1080，显存 512 MB，壁纸恢复。[自动息屏后黑屏 #36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36) 待修复 |
 | Vega 7 Metal | K 版已实测 | Metal 3，65,536 像素回读匹配，WindowServer 硬件合成 |
+| 图形稳定性 | 有已知问题 | 记录到 GPU 挂起和重置，Edge 花屏原因待查 |
 | RTX 2060 | 不支持 macOS 图形加速 | 保留其他系统使用，隔离效果待验收 |
 | 浏览器与基本联网 | 部分可用 | Safari 和 Edge 能运行，Edge 花屏和卡顿仍在排查 |
 | RTL8125 | 待专项验收 | 已注入对应驱动 |
@@ -55,8 +58,8 @@
 | --- | --- | --- |
 | v0.1.0-pre.1 | 首次桌面与可复现基线 | 已发布 |
 | v0.2.0 | 内部 ESP 独立引导 | 已发布 |
-| v0.3.0 | [Vega 7 Metal 硬件加速](Reports/Vega7-K.md) | 渲染通过，默认启动待验收 |
-| v0.4.0 | ACPI、PCIe 与启动性能 | 计划 |
+| v0.3.0 | [Vega 7 Metal 硬件加速](Reports/Vega7-K.md) | 内盘自动启动、Metal 与窗口交互已实测 |
+| v0.4.0 | ACPI、PCIe、RTX 隔离与启动性能 | 同步排查图形稳定性 |
 | 后续 | 硬件兼容性与稳定性 | 持续研究 |
 
 ## 如果你也想尝试
