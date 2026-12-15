@@ -101,13 +101,18 @@ def 发布新目录(工作, 输出):
 引导命名空间 = "4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102"
 
 
-def 启动数据(分区):
+def 设备路径(分区):
     if not isinstance(分区, uuid.UUID) or not 分区.int:
         raise SystemExit("L 需要本机共享 ESP 的 GPT 分区标识")
     # 与内盘 Ubuntu 的 EFI_LOAD_OPTION 对照。HD 节点限定第一分区及扇区范围。
     硬盘 = struct.pack("<BBHIQQ16sBB", 4, 1, 42, 1, 2048, 2201600, 分区.bytes_le, 2, 2)
     路径 = (r"\EFI\UBUNTU\SHIMX64.EFI" + "\0").encode("utf-16le")
     设备 = 硬盘 + struct.pack("<BBH", 4, 4, len(路径) + 4) + 路径 + b"\x7f\xff\x04\x00"
+    return 设备
+
+
+def 启动数据(分区):
+    设备 = 设备路径(分区)
     return struct.pack("<IH", 1, len(设备)) + "Ubuntu\0".encode("utf-16le") + 设备
 
 
@@ -121,7 +126,13 @@ def 核对救援路径(布局, 记录):
         raise SystemExit("共享 ESP 布局变化，停止生成")
     分区 = uuid.UUID(项["uuid"])
     原值 = bytes.fromhex(记录["boot"]["Boot000A"])
-    if 原值 != struct.pack("<I", 7) + 启动数据(分区):
+    # efivarfs 属性与 EFI_LOAD_OPTION 头共 10 字节，描述是以零结尾的 CHAR16 数组。
+    if len(原值) < 12 or not 原值[4] & 1:
+        raise SystemExit("原 Ubuntu 启动项缺失或未启用")
+    长度 = struct.unpack_from("<H", 原值, 8)[0]
+    起点 = next((i + 2 for i in range(10, len(原值) - 1, 2) if 原值[i:i+2] == b"\0\0"), None)
+    预期 = 设备路径(分区)
+    if 起点 is None or 长度 != len(预期) or 原值[起点:起点+长度] != 预期:
         raise SystemExit("原 Ubuntu 启动项与目标 ESP 不一致")
     return 分区
 

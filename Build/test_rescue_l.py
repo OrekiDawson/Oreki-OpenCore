@@ -18,7 +18,13 @@ class RescueL(unittest.TestCase):
         entry = dict(node='/dev/nvme0n1p1', start=2048, size=2201600, uuid=str(part),
                      type='C12A7328-F81F-11D2-BA4B-00A0C93EC93B')
         layout = dict(partitiontable=dict(label='gpt', unit='sectors', sectorsize=512, partitions=[entry]))
-        boot = dict(boot=dict(Boot000A='07000000' + picker.启动数据(part).hex()))
+        hd = bytes.fromhex('04012a000100000000080000000000000098210000000000') + part.bytes_le + b'\x02\x02'
+        shim = b'\x04\x04\x34\x00' + '\\EFI\\UBUNTU\\SHIMX64.EFI\0'.encode('utf-16le')
+        raw = bytes.fromhex('07000000010000006200') + 'ubuntu test\0'.encode('utf-16le') + hd + shim + bytes.fromhex('7fff0400')
+        boot = dict(boot=dict(Boot000A=raw.hex() + 'aa55'))
+        for bad in (raw[:-1], raw[:8] + b'\x61' + raw[9:], raw.replace(shim, shim[:-4] + bytes(4))):
+            with self.assertRaises(SystemExit):
+                picker.核对救援路径(layout, dict(boot=dict(Boot000A=bad.hex())))
         self.assertEqual(picker.核对救援路径(layout, boot), part)
         for field, value in [('size', 2201601), ('start', 4096), ('node', '/dev/nvme0n1p2'), ('uuid', str(uuid.UUID(int=2)))]:
             changed = copy.deepcopy(layout)

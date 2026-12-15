@@ -68,7 +68,7 @@ ESP 只保留当前使用的 EFI 和必要的临时回滚副本。J、K 仅为�
 
 EFI 实验每版只用一个大写字母。J 记录首次桌面，K 记录首次 Vega 7 Metal，L 为新 BIOS 下首个实验，目标是恢复 Apple 引导器内存分配和可用内核加载位置。后续按 M、N、O 顺延，失败也占号，禁止复用、覆盖历史产物和派生数字子编号。实验编号与软件版本独立。每版在 Reports 单独记录目的、配置差异、构建提交、SHA-256、部署路径、启动结果、失败原因及本轮回滚路径。未知项明确标记。
 
-先将 NO NAME 命名为 Ubuntu，并在 OpenCore 设置 5 秒倒计时。救援阶段默认 Ubuntu，实验阶段按当轮目标选择，macOS 恢复后和最终稳定版默认 macOS。保留固件 BootOrder、BootNext、共享 ESP 卷标及现有 GRUB。以全程无按键、实际选项与启动日志、SSH 及原会话恢复为验收依据。
+先将 NO NAME 命名为 Ubuntu，并在 OpenCore 设置 5 秒倒计时。救援阶段默认 Ubuntu，实验阶段按当轮目标选择，macOS 恢复后和最终稳定版默认 macOS。保留固件 BootOrder、BootNext、共享 ESP 卷标及现有 GRUB。以全程无按键、实际选项与启动日志、SSH 及原会话恢复为验收依据。手选 macOS 仅用于诊断内存分配和目标卷启动，不计入无按键启动验收。
 
 Ubuntu 救援期仅在完整盘外备份、三平台 CI、Kody 和合并验证通过后部署经核准的候选配置。可在独立候选目录演练，并在现有 EFI/OC/config.plist 启用候选配置，新增 EFI/ubuntu/.contentDetails。保留 EFI/OC/OpenCore.efi、EFI/BOOT 和所有原 Ubuntu 文件。恢复 macOS 后由 macOS 负责正式部署。每小时重读任务书和长期规则，沿用事件触发式模型门禁。
 
