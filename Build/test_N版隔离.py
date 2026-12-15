@@ -29,7 +29,9 @@ class MiniN(unittest.TestCase):
                     expected = plistlib.loads(path.read_bytes())
                     expected['PlatformInfo']['Generic'].update(ident)
                     picker.首启配置(path, variant, copy.deepcopy(base), 'N', b'fixture', 迷你身份=ident)
-                    self.assertEqual(plistlib.loads(path.read_bytes()), expected)
+                    actual = plistlib.loads(path.read_bytes())
+                    self.assertEqual(plistlib.dumps(actual, fmt=plistlib.FMT_BINARY, sort_keys=True),
+                                     plistlib.dumps(expected, fmt=plistlib.FMT_BINARY, sort_keys=True))
                     for bad in [None, dict(ident, SystemProductName='iMacPro1,1'), dict(ident, MLB='')]:
                         with self.assertRaises(SystemExit):
                             picker.首启配置(path, variant, copy.deepcopy(base), 'N', b'fixture', 迷你身份=bad)
