@@ -24,7 +24,7 @@ class RescueL(unittest.TestCase):
         boot = dict(boot=dict(Boot000A=raw.hex()))
         with self.assertRaisesRegex(SystemExit, '额外参数'):
             picker.核对救援路径(layout, dict(boot=dict(Boot000A=raw.hex() + 'aa55')))
-        for bad in (raw[:-1], raw[:8] + b'\x61' + raw[9:], raw.replace(shim, shim[:-4] + bytes(4))):
+        for bad in (raw[:4] + struct.pack('<I', 0x101) + raw[8:], raw[:-1], raw[:8] + b'\x61' + raw[9:], raw.replace(shim, shim[:-4] + bytes(4))):
             with self.assertRaises(SystemExit):
                 picker.核对救援路径(layout, dict(boot=dict(Boot000A=bad.hex())))
         self.assertEqual(picker.核对救援路径(layout, boot), part)

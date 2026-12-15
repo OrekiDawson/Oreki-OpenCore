@@ -127,8 +127,8 @@ def 核对救援路径(布局, 记录):
     分区 = uuid.UUID(项["uuid"])
     原值 = bytes.fromhex(记录["boot"]["Boot000A"])
     # efivarfs 属性与 EFI_LOAD_OPTION 头共 10 字节，描述是以零结尾的 CHAR16 数组。
-    if len(原值) < 12 or not 原值[4] & 1:
-        raise SystemExit("原 Ubuntu 启动项缺失或未启用")
+    if len(原值) < 12 or struct.unpack_from("<II", 原值) != (7, 1):
+        raise SystemExit("原 Ubuntu 启动项属性不符，要求已启用的普通引导项")
     长度 = struct.unpack_from("<H", 原值, 8)[0]
     起点 = next((i + 2 for i in range(10, len(原值) - 1, 2) if 原值[i:i+2] == b"\0\0"), None)
     预期 = 设备路径(分区)
