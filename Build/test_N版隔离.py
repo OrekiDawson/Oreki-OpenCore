@@ -130,8 +130,9 @@ class MiniN(unittest.TestCase):
             for 变体 in ('DEBUG', 'RELEASE'):
                 路径 = 候选 / 变体 / 'GoldenGate/EFI/OC/config.plist'
                 配置 = picker.O配置(plistlib.loads(路径.read_bytes()), b'fixture')
-                picker.启用配置写入(路径)
-                路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
+                picker.写入O配置(路径, plistlib.dumps(配置, sort_keys=False))
+                if os.name != 'nt':
+                    self.assertEqual(stat.S_IMODE(路径.stat().st_mode), 0o444)
             picker.核对O目录(根, 候选, b'fixture')
             载荷.write_bytes(b'changed payload')
             with self.assertRaises(SystemExit):

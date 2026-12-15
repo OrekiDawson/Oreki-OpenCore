@@ -439,8 +439,13 @@ def 是链接(路径):
     return 路径.is_symlink() or getattr(路径, "is_junction", lambda: False)()
 
 
-def 启用配置写入(路径):
-    os.chmod(路径, 路径.stat().st_mode | stat.S_IWUSR)
+def 写入O配置(路径, 数据):
+    原权限 = 路径.stat().st_mode
+    try:
+        os.chmod(路径, 原权限 | stat.S_IWUSR)
+        路径.write_bytes(数据)
+    finally:
+        os.chmod(路径, 原权限)
 
 
 def 复制私有树(源, 目标):
@@ -515,8 +520,7 @@ def 构建O(输出, 参数):
         for 版本 in ("DEBUG", "RELEASE"):
             配置路径 = 候选 / 版本 / "GoldenGate/EFI/OC/config.plist"
             配置 = O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
-            启用配置写入(配置路径)
-            配置路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
+            写入O配置(配置路径, plistlib.dumps(配置, sort_keys=False))
             工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
             结果 = 运行工具(工具包, "ocvalidate", 配置路径)
             if 结果.returncode:
