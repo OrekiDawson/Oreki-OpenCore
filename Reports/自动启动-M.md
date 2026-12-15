@@ -37,7 +37,7 @@ L 日志先处理一次性 Ubuntu，再从 Boot0080 注册 MacintoshHD。13:23 �
 
 用户确认关掉显示器后无法恢复画面，随后强制重启，登录或打开 Codex 有人工参与。关屏发生在 L 仍在运行时。缺少当时的实屏与完整 DP 事件，未证实是空闲超时或内核崩溃。单独跟踪 [#36](K版自动息屏后黑屏.md)。
 
-M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自内盘 EFI/OC，原 109 个文件与写后清单匹配，GPT 一致，仅多本次日志。重启后 ESP SHA-256 为 7fabb2830872c01fe3e9cf1aaca09dd750024774d8ab0ce2ac82291a65a5adae。OpenCore 从 Boot0080 先注册 MacintoshHD，另注册 Ubuntu，指向原 shim。没有 L 的临时选择变量。菜单仅显示 1.856 秒便选择了 MacintoshHD，未等待完整五秒。无按键自动启动未通过验收。未验证菜单手选 Ubuntu 进入系统。以下为 UTC 启动日志摘录。
+M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自内盘 EFI/OC，另用完整分区 109 项清单逐文件比对（包括 EFI 外的 8 份旧日志与 shellx64.efi），全部匹配，GPT 一致，仅多本次日志。重启后 ESP SHA-256 为 7fabb2830872c01fe3e9cf1aaca09dd750024774d8ab0ce2ac82291a65a5adae。OpenCore 从 Boot0080 先注册 MacintoshHD，另注册 Ubuntu，指向原 shim。没有 L 的临时选择变量。菜单仅显示 1.856 秒便选择了 MacintoshHD，未等待完整五秒。无按键自动启动未通过验收。未验证菜单手选 Ubuntu 进入系统。以下为 UTC 启动日志摘录。
 
     00:000 00:000 OC: Storage root \EFI\OC\OPENCORE.EFI
     00:005 00:002 OC: Boot timestamp - 2026.12.15 10:11:18
@@ -74,3 +74,40 @@ M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自�
     18:20:42.773 IOAcceleratorFamily2 GPURestartEnd stampIdx=23 type=2
 
 图形通道确实重启。没有单独的 gpuRestart 文件也应判失败。未取得故障瞬间的系统截图与实屏配对，未发现同期 WindowServer Watchdog 或新 Panic。命令队列和前台应用只说明时间相关性。保留 #41，不把显示器关闭后的强制重启归因于这一事件。
+
+## 18:24 截图时卡死和 Watchdog Panic
+
+同一 M、iMacPro1,1 启动中，18:23:56 日志已有截图进程活动。18:24:00 与 18:24:06 落盘的两张系统截图均有大面积蓝色块状损坏、斜向断裂及桌面局部破坏。原图私有保存。故障已进入系统捕获的画面，单独的外接显示链路异常无法解释该现象。18:20 微信花屏在先，不能断定截图动作引发了最初的故障。
+
+    18:24:05.396 AMDRadeonX5000 channel 17 GFX event timeout
+    18:24:06.030 IOAcceleratorFamily2 GPU hang
+    18:24:29.640 AMDRadeonX5000 channel 6 computeUQ3 event timeout
+    18:25:06.454 IOAcceleratorFamily2 GPU hang
+    18:25:38.750 AMDRadeonX5000 channel 16 SDMA0 event timeout
+    18:25:11.3739 WindowServer WATCHDOG (40 s)
+    18:25:51.3745 WindowServer WATCHDOG (80 s)
+    WindowServer main thread: SkyLight +3784606 → IOSurface +13198
+    IOSurface kernel offsets: +117519, +102136, +113735, +37321
+    userspace watchdog timeout: no successful checkins from WindowServer (2 induced crashes) in 120 seconds
+    System uptime in nanoseconds: 911664586020
+
+[12:58 的故障](P0-41.md)和本次都由 watchdogd 在 WindowServer 连续 120 秒未签到后触发内核崩溃。此前主线程样本集中于 Metal 和 IOAccelerator，这次两份 spin 的主线程均经过 IOSurface。相同的最终超时不证明底层原因相同。
+
+## 18:26:55 重启后的第二次 M 核对
+
+同为 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。内盘 GPT 未变，完整分区清单 109 项全部匹配，仅追加两次启动日志。回读 SHA-256 为 dfb33162498c60aad3914067134d22e330dbc5d8ebfe7b350b4e8244971b1ceb。Ubuntu shim 已注册。显示菜单至选择 MacintoshHD 经过 5.141 秒，符合五秒倒计时。用户是否干预和是否自动恢复原会话须单独核实。
+
+    00:000 00:000 OC: Storage root \EFI\OC\OPENCORE.EFI
+    00:005 00:002 OC: Boot timestamp - 2026.12.15 10:26:43
+    01:227 00:002 OCB: Showing menu...
+    06:368 00:002 OCB: Should boot from 2. MacintoshHD (T:2|F:0|G:0|E:0|DEF:0)
+    06:487 00:002 OCABC: Valid slides - 88-94
+    12:306 00:002 AAPL: #[EB|LOG:EXITBS:START] 2026-12-15T10:26:56
+    2026-12-15 18:27:26.901 Df kernel[0:7fd] Boot args: -v keepsyms=1 debug=0x100
+    2026-12-15 18:27:26.901 Df kernel[0:7ff] Boot args: -v keepsyms=1 debug=0x100
+    2026-12-15 18:27:30.381 Df WindowServer[161:334] [com.apple.SkyLight:default] Metal compositor activated.
+    2026-12-15 18:27:41.193 Df loginwindow[166:370] [com.apple.loginwindow.logging:Standard] -[LoginApp loginDone] | Enter
+    2026-12-15 18:28:26.630 E  kernel[0:836] (AMDRadeonX5000) [8:0:0]: channel 17 GFX event timeout; pending stamps [3498..3520]
+    2026-12-15 18:28:28.463 Df kernel[0:836] (IOAcceleratorFamily2) GPU hang:
+
+18:28:24 登录采样恢复，18:28:26 网络代理探测成功。SSH 端口监听，HTTP 代理请求成功。原会话 ID、Goal 创建时间与累计时间连续。18:28:28 的独立 GPU Reset 报告列出通道 17 GFX，首个待处理命令来自 Codex (Aperitif)。本轮 #41 再次失败，停止升载，五应用联合有效观察为零。上次内核崩溃报告在本次开机后落盘，按运行时间归入上次启动。
