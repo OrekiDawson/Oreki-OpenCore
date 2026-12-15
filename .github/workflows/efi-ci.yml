@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04]
+        os: [windows-2022, ubuntu-24.04, macos-15-intel]
     runs-on: ${{ matrix.os }}
     env:
       PYTHONUTF8: '1'
@@ -27,6 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          architecture: x64
       - name: 初始化本次报告目录
         id: report_dir
         shell: python {0}
@@ -36,15 +37,25 @@ jobs:
           for target, key in [("GITHUB_ENV", "OREKI_REPORT_DIR"), ("GITHUB_OUTPUT", "path")]:
               with open(os.environ[target], "a", encoding="utf-8") as output:
                   print(f"{key}={report}", file=output)
+      - name: 验证运行器与 Python 架构
+        id: architecture
+        shell: python {0}
+        run: |
+          import os, platform, sys
+          assert os.environ["RUNNER_ARCH"] == "X64", os.environ["RUNNER_ARCH"]
+          assert platform.machine().lower() in {"amd64", "x86_64"}, platform.machine()
+          assert sys.version_info[:2] == (3, 12), sys.version
+          if sys.platform == "darwin":
+              assert platform.mac_ver()[0].split(".")[0] == "15", platform.mac_ver()
       - name: 缓存固定版本依赖
         uses: actions/cache@v4
         with:
           path: rebuild-inputs
-          key: efi-inputs-${{ runner.os }}-${{ hashFiles('Build/upstream-sources.json', 'Build/pinned-inputs.json') }}
+          key: efi-inputs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Build/upstream-sources.json', 'Build/pinned-inputs.json') }}
       - name: 检查文本编码
         run: python Build/check-git-text.py
       - name: 验证依赖下载回归
-        run: python -m unittest discover -s Build -p test_pinned_download.py
+        run: python -m unittest discover -s Build -p "test_*.py"
       - name: 校验并准备依赖
         id: prepare
         timeout-minutes: 10
@@ -64,15 +75,17 @@ jobs:
       - name: 记录本次检查状态
         if: ${{ always() && steps.report_dir.outcome == 'success' }}
         env:
+          ARCHITECTURE_STATUS: ${{ steps.architecture.outcome }}
           PREPARE_STATUS: ${{ steps.prepare.outcome }}
           DEBUG_STATUS: ${{ steps.debug.outcome }}
           RELEASE_STATUS: ${{ steps.release.outcome }}
           VERIFY_STATUS: ${{ steps.verify.outcome }}
         shell: python {0}
         run: |
-          import os, json, shutil, pathlib
+          import os, json, shutil, pathlib, sys, platform
           report = pathlib.Path(os.environ["OREKI_REPORT_DIR"])
-          status = {k: os.environ[k.upper()+"_STATUS"] for k in ("prepare", "debug", "release", "verify")}
+          status = {k: os.environ[k.upper()+"_STATUS"] for k in ("architecture", "prepare", "debug", "release", "verify")}
+          status["runner"] = {"os": os.environ["RUNNER_OS"], "architecture": os.environ["RUNNER_ARCH"], "python": platform.python_version(), "platform": sys.platform}
           (report / "status.json").write_text(json.dumps(status), encoding="utf-8")
           for name in ("Build/upstream-sources.json", "Build/pinned-inputs.json"):
               if pathlib.Path(name).is_file():
