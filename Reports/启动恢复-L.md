@@ -21,8 +21,68 @@ OpenCore 1.0.8 的 [CustomSlide.c](https://github.com/acidanthera/OpenCorePkg/bl
 
 隔离的 QEMU/OVMF 使用共享 ESP 副本和 OpenCore 的虚拟机回退入口。没有接入主机磁盘，未发送按键。第一次 KVM 演练停在处理器识别，改用 TCG 后，00:854 注册 Ubuntu，05:977 调用 Ubuntu shim。虚拟机没有 APFS 和 Ubuntu 根卷，未验证多系统竞争、实际系统启动或本机内存映射。
 
-## 进度
+## 2026-12-15 实盘与启动结果
 
-- 构建入口为 Build/生成图形引导.py 的 --rescue-l。DEBUG 和 RELEASE 本地预演通过 ocvalidate 1.0.8。DEBUG 相对实盘 OC 只改 config.plist。私有分区标识及固件仅在本机使用。
-- 目标为内盘 EFI/OC/config.plist 和 EFI/ubuntu/.contentDetails。合并构建提交、实盘 SHA-256 和实机结果待填。当前未部署、无本版启动或失败记录。
-- 以[清理后完整 ESP](ESP清理.md)为参照，写前再次核对最新盘外备份。失败时从独立 Ubuntu 入口恢复上轮配置，仅移除本次新增且摘要一致的名称文件，完整只读回读并核对。成功须记录实际加载的路径、MMIO 跳过列表、可用位置数量、Apple 内存分配与内核交接、系统启动及运行时服务结果。
+16:27 用户确认已进入桌面。内盘 EFI/OC 加载 L，自动选择仍指向 Ubuntu，MacintoshHD 为非默认项。本次按人工参与计，不计入无人值守验收。保留 BIOS 2803 的 D.O.C.P. 和 UMA 设置。
+
+[PR #44](https://github.com/OrekiDawson/Oreki-OpenCore/pull/44) 的主分支提交 b55c44cf53711fde477f2e2a44272d71424e8ebe 通过三平台 CI。以此提交的救援配置函数、本机 ESP 分区标识和已验收的 K 配置重建 L，序列化结果与实盘配置逐字节一致。逐字节复现仅覆盖 EFI/OC/config.plist。原构建进程的工作目录未独立核实。完整分区只用于归档校验。
+
+| 核对对象 | SHA-256 |
+|---|---|
+| 16:21 异机归档所附启动前完整 ESP 摘要 | 55e009e3c4f69d57f82f1f1fd3bf5de47104d5445dc772ad2a6c2355ef3783c6 |
+| 本次启动后只读回读的 1,127,219,200 字节 | 7f612c175892bc026d0e4b6ce2b7e027ae353057b71699ba5dd0c3270efe17b3 |
+| EFI/OC/config.plist | 3dd74f4309e99e624b180c5a3878ad31a1433259ed8cf7b4566e22ec455dc404 |
+
+异机清单的 108 个文件与实盘全部匹配，仅新增本次 OpenCore 启动日志。EFI/ubuntu/.contentDetails 已存在，原 K 的 config.rollback 仅作临时回滚。内盘没有 OCJ。回退须先核对当轮盘外镜像与目标，保留 Ubuntu 独立入口、EFI/BOOT 及原固件顺序。新内存布局下 K 曾失败，后续写入 M 前以这份 L 作为回退目标。
+
+## MMIO 和内核交接
+
+OpenCore 时钟为 UTC。skip 0 仅覆盖 0xF0000000 至 0xF7FFFFFF，共 128 MiB。skip 1 的 12 段保留运行时属性。可用位置从 0 恢复到 7，范围为 88 至 94，实际选择 88。Apple 引导器进入 EXITBS，后续 macOS 内核和登录日志确认交接成功。无法单凭这些结果断言所有内存布局均可用。
+
+    00:000 00:000 OC: Storage root \EFI\OC\OPENCORE.EFI
+    00:002 00:000 OC: Boot timestamp - 2026.12.15 08:24:14
+    00:150 00:000 OCABC: Got rendezvous with OpenRuntime r12
+    00:151 00:000 OC: Driver OpenRuntime.efi at 0 is successfully loaded!
+    00:491 00:000 OCB: Found BootNext 0090 of type 1
+    02:613 00:000 OCB: Should boot from 2. MacintoshHD (T:2|F:0|G:0|E:0|DEF:0)
+    02:640 00:000 OCABC: MMIO devirt start
+    02:641 00:000 OCABC: MMIO devirt 0xF0000000 (0x8000 pages, 0x800000000000100D) skip 0
+    02:642 00:000 OCABC: MMIO devirt 0xFD200000 (0x100 pages, 0x8000000000000001) skip 1
+    02:643 00:000 OCABC: MMIO devirt 0xFD600000 (0x100 pages, 0x8000000000000001) skip 1
+    02:643 00:000 OCABC: MMIO devirt 0xFEA00000 (0x10 pages, 0x8000000000000001) skip 1
+    02:644 00:000 OCABC: MMIO devirt 0xFEB80000 (0x82 pages, 0x8000000000000001) skip 1
+    02:645 00:000 OCABC: MMIO devirt 0xFEC10000 (0x1 pages, 0x8000000000000001) skip 1
+    02:645 00:000 OCABC: MMIO devirt 0xFEC30000 (0x1 pages, 0x8000000000000001) skip 1
+    02:646 00:000 OCABC: MMIO devirt 0xFED00000 (0x1 pages, 0x8000000000000001) skip 1
+    02:646 00:000 OCABC: MMIO devirt 0xFED40000 (0x5 pages, 0x8000000000000001) skip 1
+    02:647 00:000 OCABC: MMIO devirt 0xFED80000 (0x10 pages, 0x8000000000000001) skip 1
+    02:648 00:000 OCABC: MMIO devirt 0xFEDC2000 (0xE pages, 0x8000000000000001) skip 1
+    02:649 00:000 OCABC: MMIO devirt 0xFEDD4000 (0x2 pages, 0x8000000000000001) skip 1
+    02:650 00:000 OCABC: MMIO devirt 0xFF000000 (0x1000 pages, 0x8000000000000001) skip 1
+    02:650 00:000 OCABC: MMIO devirt end, saved 131072 KB
+    02:651 00:000 OCABC: Only 7/256 slide values are usable!
+    02:652 00:000 OCABC: Valid slides - 88-94
+    02:707 00:000 AAPL: #[EB|MBA:OUT] <"-v keepsyms=1 debug=0x100 slide=88 ">
+    03:161 00:001 AAPL: #[EB|LOG:EXITBS:START] 2026-12-15T08:24:17
+
+## macOS 实测
+
+系统为 15.8.3，内核时间 16:24:18。OpenRuntime r12 已加载，AppleEFIRuntime 2.1 在运行，nvram 只读枚举成功。BootOrder、BootNext 未从未重定向源读到。未写变量，跨重启持久性和完整运行时服务尚待验证。
+
+系统报告两条 8 GB DDR4，速度栏均为 3200 MHz，符合 DDR4-3200 的配置。此处未测实时电压或内存稳定性。Vega 7 1002:1638 识别 2 GB、Metal 3，DP 输出 1920 × 1080。Lilu 1.7.2、NootedRed 0.8.10、AMDRadeonX5000 与 AMDRadeonX6000Framebuffer 已加载。北京时间日志及探针结果如下。
+
+    2026-12-15 16:24:50.646 Df kernel[0:7d3] Boot args: -v keepsyms=1 debug=0x100
+    2026-12-15 16:24:58.578 Df WindowServer[161:331] [com.apple.SkyLight:default] Metal compositor activated.
+    2026-12-15 16:25:04.819 Df loginwindow[167:370] [com.apple.loginwindow.logging:Standard] -[LoginApp loginDone] | Enter
+    Metal devices: 1
+    Device: AMD Radeon RX Renoir Graphics, removable: false
+    Default: AMD Radeon RX Renoir Graphics
+    Offscreen render verified: 65536 pixels
+
+至 16:30 的初次采样未检出 GPU hang、通道超时或新 Panic。实际采样仅确认部分应用运行，[#41](P0-41.md) 五应用至少 30 分钟的连续交互仍待验收。CoreMedia 偏好仍为布尔值 false。BIOS 同时变化，未做单变量归因。
+
+## 公开附件的验证范围
+
+L-OC-template.zip 从本次回读提取 89 个 OC 原文件和 Ubuntu 名称文件，另附脱敏配置模板。私有身份、核显固件、绑定本机 ESP 的临时选择项和回滚副本均已移除。模板无法直接引导，实机启动结论仅适用于完整私有配置。L-OC-template.sha256 核对 91 个公开文件，SHA256SUMS 覆盖六个附件。
+
+L-build-kit.zip 含 PR #44 合并提交的 Build、Profiles 和 Pinned。构建脚本适用本机第一分区 ESP、原 Ubuntu 启动记录与本机 VBIOS，需要自行准备经核验的私有输入。metal-probe.swift 验证离屏渲染和回读。Boot-recovery-L.md 与 Display-wake.md 分别记录本轮引导与既往息屏缺陷，不作为长期稳定性证明。
