@@ -83,8 +83,8 @@ M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自�
     18:24:06.030 IOAcceleratorFamily2 GPU hang
     18:24:29.640 AMDRadeonX5000 channel 6 computeUQ3 event timeout
     18:25:06.454 IOAcceleratorFamily2 GPU hang
-    18:25:38.750 AMDRadeonX5000 channel 16 SDMA0 event timeout
     18:25:11.3739 WindowServer WATCHDOG (40 s)
+    18:25:38.750 AMDRadeonX5000 channel 16 SDMA0 event timeout
     18:25:51.3745 WindowServer WATCHDOG (80 s)
     WindowServer main thread: SkyLight +3784606 → IOSurface +13198
     IOSurface kernel offsets: +117519, +102136, +113735, +37321
@@ -95,7 +95,7 @@ M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自�
 
 ## 18:26:55 重启后的第二次 M 核对
 
-同为 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。内盘 GPT 未变，完整分区清单 109 项全部匹配，仅追加两次启动日志。回读 SHA-256 为 dfb33162498c60aad3914067134d22e330dbc5d8ebfe7b350b4e8244971b1ceb。Ubuntu shim 已注册。显示菜单至选择 MacintoshHD 经过 5.141 秒，符合五秒倒计时。用户是否干预和是否自动恢复原会话须单独核实。
+同为 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。内盘 GPT 未变，完整分区清单 109 项全部匹配，仅追加两次启动日志。回读 SHA-256 为 dfb33162498c60aad3914067134d22e330dbc5d8ebfe7b350b4e8244971b1ceb。Ubuntu shim 已注册。显示菜单至选择 MacintoshHD 经过 5.141 秒，符合五秒倒计时。用户确认开机全程未操作，五秒倒计时后无按键进入 macOS 通过。用户手动打开 Codex，客户端自动打开未验收。
 
     00:000 00:000 OC: Storage root \EFI\OC\OPENCORE.EFI
     00:005 00:002 OC: Boot timestamp - 2026.12.15 10:26:43
@@ -110,4 +110,4 @@ M 使用 PR #46 的 014bd00eba977aa5102a00f7385779c2ae258e23。新日志来自�
     2026-12-15 18:28:26.630 E  kernel[0:836] (AMDRadeonX5000) [8:0:0]: channel 17 GFX event timeout; pending stamps [3498..3520]
     2026-12-15 18:28:28.463 Df kernel[0:836] (IOAcceleratorFamily2) GPU hang:
 
-18:28:24 登录采样恢复，18:28:26 网络代理探测成功。SSH 端口监听，HTTP 代理请求成功。原会话 ID、Goal 创建时间与累计时间连续。18:28:28 的独立 GPU Reset 报告列出通道 17 GFX，首个待处理命令来自 Codex (Aperitif)。本轮 #41 再次失败，停止升载，五应用联合有效观察为零。上次内核崩溃报告在本次开机后落盘，按运行时间归入上次启动。
+18:28:24 登录采样恢复，18:28:26 网络代理探测成功。SSH 端口监听，局域网对端收到 SSH 协议标识，HTTP 代理请求成功。原会话 ID、Goal 创建时间与累计时间连续。18:28:28 的独立 GPU Reset 报告列出通道 17 GFX，首个待处理命令来自 Codex (Aperitif)。本轮 #41 再次失败，停止升载，五应用联合有效观察为零。上次内核崩溃报告在本次开机后落盘，按运行时间归入上次启动。
