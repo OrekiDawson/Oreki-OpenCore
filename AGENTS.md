@@ -24,6 +24,6 @@
 
 - Windows x64、Linux x64、macOS x64 均为正式 CI 验收平台，使用 windows-2022、ubuntu-24.04 和 macos-15-intel 托管运行器。三平台共用 Python 3.12 构建与校验逻辑，执行固定依赖校验、回归测试、Debug/Release EFI 构建、产物检查及脱敏报告归档；仅在确有平台差异时适配。同步更新 workflow 与必需状态检查，避免旧检查阻塞；三平台 CI 不替代 Oreki-Desktop 实机验收，不将实机注册为公开 PR 的 self-hosted runner。快速迭代，避免重复审查。
 
-- K 在 10:17 经 EFI/OCK 试启动，已通过 Vega 7 Metal 3 逐像素渲染和 WindowServer 合成。实机配置整体移入 EFI/OC，原 J 移至 EFI/OCJ。拔掉 Ventoy，正常重启一次，不手选固件项。按新启动日志确认 EFI/OC 路径，核验 K 配置摘要、VBIOS 注入、内核参数、Metal 和桌面交互，防止同一路径误认成 J。只能看到重定向变量时，如实标记固件顺序缺口。
+- K 在 10:17 经 EFI/OCK 试启动，已通过 Vega 7 Metal 3 逐像素渲染和 WindowServer 合成。实机配置整体移入 EFI/OC，原 J 移至 EFI/OCJ。拔掉 Ventoy，正常重启一次，不手选固件项。按新启动日志确认 EFI/OC 路径，核验 K 配置摘要、VBIOS 注入、内核参数、Metal 和桌面交互，防止同一路径误认成 J。若能从未重定向的只读来源确认 BootNext 和 BootOrder 则记录；否则只确认本次未手选的启动行为，持久顺序和一次性覆盖均标为未核实。切换后原入口加载 K，恢复 J 按 [回退步骤](Reports/Vega7-K.md#正式路径切换) 操作。
 
 - 默认启动和桌面交互验收后发布 v0.3.0，保留已知缺陷。比较 Edge、Safari、GPU 进程和 WindowServer，允许临时关闭 Edge 图形加速作对照，不能据此判定驱动已修复。自动息屏后 DP 黑屏见 [#36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36)，暂时禁用自动息屏，安排在 v0.7.0 复测，影响日用时提前处理。v0.3.0 发布后以 Astra high 推进 v0.4.0。

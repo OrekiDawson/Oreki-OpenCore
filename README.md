@@ -36,10 +36,10 @@
 | 功能 | 状态 | 说明 |
 | --- | --- | --- |
 | macOS 安装与桌面 | 已验证 | Sequoia 15.8.3 |
-| 主板 DP 输出 | 已实测 | K 版 1920 × 1080，显存 512 MB，壁纸恢复 |
+| 主板 DP 输出 | 已实测 | K 版 1920 × 1080，显存 512 MB，壁纸恢复。[自动息屏后黑屏 #36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36) 待修复 |
 | Vega 7 Metal | K 版已实测 | Metal 3，65,536 像素回读匹配，WindowServer 硬件合成 |
 | RTX 2060 | 不支持 macOS 图形加速 | 保留其他系统使用，隔离效果待验收 |
-| 浏览器与基本联网 | 已验证 | Safari、Edge |
+| 浏览器与基本联网 | 部分可用 | Safari 和 Edge 能运行，Edge 花屏和卡顿仍在排查 |
 | RTL8125 | 待专项验收 | 已注入对应驱动 |
 | Wi-Fi / 蓝牙 | 未验证 | J 和 K 版暂停相关注入 |
 | NVMe / APFS | 部分可用 | 已启动并挂载，存储稳定性待验收 |
