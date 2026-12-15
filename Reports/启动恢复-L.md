@@ -25,7 +25,7 @@ OpenCore 1.0.8 的 [CustomSlide.c](https://github.com/acidanthera/OpenCorePkg/bl
 
 16:27 用户确认已进入桌面。内盘 EFI/OC 加载 L，自动选择仍指向 Ubuntu，MacintoshHD 为非默认项。本次按人工参与计，不计入无人值守验收。保留 BIOS 2803 的 D.O.C.P. 和 UMA 设置。
 
-[PR #44](https://github.com/OrekiDawson/Oreki-OpenCore/pull/44) 的主分支提交 b55c44cf53711fde477f2e2a44272d71424e8ebe 通过三平台 CI。以此提交的救援配置函数、本机 ESP 分区标识和已验收的 K 配置重建 L，序列化结果与实盘配置逐字节一致。该提交可复现实盘，原构建进程的工作目录未独立核实。
+[PR #44](https://github.com/OrekiDawson/Oreki-OpenCore/pull/44) 的主分支提交 b55c44cf53711fde477f2e2a44272d71424e8ebe 通过三平台 CI。以此提交的救援配置函数、本机 ESP 分区标识和已验收的 K 配置重建 L，序列化结果与实盘配置逐字节一致。逐字节复现仅覆盖 EFI/OC/config.plist。原构建进程的工作目录未独立核实。完整分区只用于归档校验。
 
 | 核对对象 | SHA-256 |
 |---|---|
@@ -80,3 +80,9 @@ OpenCore 时钟为 UTC。skip 0 仅覆盖 0xF0000000 至 0xF7FFFFFF，共 128 Mi
     Offscreen render verified: 65536 pixels
 
 至 16:30 的初次采样未检出 GPU hang、通道超时或新 Panic。实际采样仅确认部分应用运行，[#41](P0-41.md) 五应用至少 30 分钟的连续交互仍待验收。CoreMedia 偏好仍为布尔值 false。BIOS 同时变化，未做单变量归因。
+
+## 公开附件的验证范围
+
+L-OC-template.zip 从本次回读提取 89 个 OC 原文件和 Ubuntu 名称文件，另附脱敏配置模板。私有身份、核显固件、绑定本机 ESP 的临时选择项和回滚副本均已移除。模板无法直接引导，实机启动结论仅适用于完整私有配置。L-OC-template.sha256 核对 91 个公开文件，SHA256SUMS 覆盖六个附件。
+
+L-build-kit.zip 含 PR #44 合并提交的 Build、Profiles 和 Pinned。构建脚本适用本机第一分区 ESP、原 Ubuntu 启动记录与本机 VBIOS，需要自行准备经核验的私有输入。metal-probe.swift 验证离屏渲染和回读。Boot-recovery-L.md 与 Display-wake.md 分别记录本轮引导与既往息屏缺陷，不作为长期稳定性证明。
