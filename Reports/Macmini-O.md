@@ -6,7 +6,7 @@
 
 固定版 NootedRed 的[延时处理](https://github.com/ChefKissInc/NootedRed/blob/63553f69307dc8abff1d5d64b1917a50332a2108/NootedRed/Hotfixes/X6000FB.cpp#L51)由 `-NRedDPDelay` 启用：调用原 `dp_receiver_power_ctrl` 后执行 `IOSleep(250)`。O 保留 N 的 Macmini8,1、私有身份、M 的平台与引导策略、BIOS 2803、AMD 补丁、NootedRed 0.8.10、L 的内存映射、五秒菜单、Ubuntu 入口和 CoreMedia 偏好，只在图形版 `boot-args` 末尾增加 `-NRedDPDelay`。
 
-O 从私有 N 配置读取并原样复用 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID` 和 `ROM`。生成器拒绝重新生成身份、错误机型或损坏字段。构建命令见[构建与校验](../Build/构建与校验.md)。
+O 原样复制私有 N 的完整双版本候选树，复用其中一致的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID` 和 `ROM`。生成器拒绝重新生成身份、错误机型、损坏字段、与核验 ROM 不同的固件字节，以及 GoldenGate 配置和启动参数之外的任何文件差异。构建命令见[构建与校验](../Build/构建与校验.md)。
 
 ## 构建与验收
 

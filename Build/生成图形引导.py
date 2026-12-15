@@ -1,5 +1,6 @@
 """从已有构建结果生成图形选择器和文字救援目录。"""
 import argparse
+import copy
 import ctypes
 import json
 import os
@@ -216,7 +217,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 in ("I", "J", "K", "L", "M", "N", "O"):
+    elif 实验 in ("I", "J", "K", "L", "M", "N"):
         # I 至 L 保持相同的 AX200 隔离。J 保留图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
@@ -224,7 +225,7 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
             raise SystemExit("AX200 首启基线不匹配")
         for 项 in 目标:
             项["Enabled"] = False
-        if 实验 in ("K", "L", "M", "N", "O"):
+        if 实验 in ("K", "L", "M", "N"):
             if not 固件数据:
                 raise SystemExit(f"{实验} 需要校验过的本机核显固件")
             属性 = 配置["DeviceProperties"]["Add"].setdefault(核显, {})
@@ -233,9 +234,9 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
             属性["ATY,bin_image"] = 固件数据
         if 实验 == "L":
             救援配置(配置, 分区)
-        elif 实验 in ("M", "N", "O"):
+        elif 实验 in ("M", "N"):
             恢复映射(配置)
-            if 实验 in ("N", "O"):
+            if 实验 == "N":
                 平台 = 配置["PlatformInfo"]
                 现有 = 平台["Generic"]
                 if (not 平台["Automatic"] or 现有["SystemProductName"] != "iMacPro1,1"
@@ -245,10 +246,6 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None,
                         or any(not 值 or 现有.get(键) == 值 for 键, 值 in 迷你身份.items())):
                     raise SystemExit("N 需要独立的 Mac mini 身份并保留 M 的平台策略")
                 现有.update(迷你身份)
-            if 实验 == "O":
-                if "-NRedDPDelay" in 参数["boot-args"].split():
-                    raise SystemExit("O 基线已经包含 NRedDPDelay")
-                参数["boot-args"] = (参数["boot-args"] + " -NRedDPDelay").strip()
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -281,14 +278,8 @@ def 读取迷你身份(文件):
     return 身份
 
 
-def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=None, 迷你=None, 迷你O=None):
+def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=None, 迷你=None):
     固件数据 = 分区 = 迷你身份 = None
-    if 迷你O is not None:
-        if any(项 is not None for 项 in (自动, 实验固件, 固件, 实验, 救援, 迷你)):
-            raise SystemExit("O 不能与其他引导模式混用")
-        固件数据 = 读取固件(Path(迷你O[0]))
-        迷你身份 = 读取迷你身份(迷你O[1])
-        实验 = "O"
     if 迷你 is not None:
         if any(项 is not None for 项 in (自动, 实验固件, 固件, 实验, 救援)):
             raise SystemExit("N 不能与其他引导模式混用")
@@ -347,11 +338,105 @@ def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None, 自动=N
                 raise SystemExit("启动参数与所选阶段不符")
             if 实验:
                 首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据, 分区, 迷你身份)
-            if 实验 in ("L", "M", "N", "O"):
+            if 实验 in ("L", "M", "N"):
                 (图形 / "ubuntu").mkdir()
                 (图形 / "ubuntu/.contentDetails").write_bytes(b"Ubuntu")
             print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
         发布新目录(工作, 输出)
+
+
+def 配置值完全相同(左, 右):
+    """连 plist 标量类型一起比较，不把 true 与整数 1 当作相同。"""
+    if type(左) is not type(右):
+        return False
+    if isinstance(左, dict):
+        return 左.keys() == 右.keys() and all(配置值完全相同(左[键], 右[键]) for 键 in 左)
+    if isinstance(左, list):
+        return len(左) == len(右) and all(配置值完全相同(项, 对项) for 项, 对项 in zip(左, 右))
+    return 左 == 右
+
+
+def O配置(基准, 固件数据):
+    """从实测 N 配置派生 O，只允许 GoldenGate 启动参数增加 NRedDPDelay。"""
+    属性 = 基准["DeviceProperties"]["Add"].get(核显, {})
+    if type(属性.get("ATY,bin_image")) is not bytes or 属性["ATY,bin_image"] != 固件数据:
+        raise SystemExit("O 基准中的核显固件与本次核验 ROM 不一致")
+    基准参数 = 基准["NVRAM"]["Add"][苹果]["boot-args"]
+    if type(基准参数) is not str or "-NRedDPDelay" in 基准参数.split():
+        raise SystemExit("O 的 N 基准启动参数不合法")
+    结果 = copy.deepcopy(基准)
+    结果["NVRAM"]["Add"][苹果]["boot-args"] = (基准参数 + " -NRedDPDelay").strip()
+    还原 = copy.deepcopy(结果)
+    还原["NVRAM"]["Add"][苹果]["boot-args"] = 基准参数
+    if not 配置值完全相同(还原, 基准):
+        raise SystemExit("O 除启动参数外仍有配置差异")
+    return 结果
+
+
+def 核对O目录(基准, 候选, 固件数据):
+    """核对整棵私有 EFI 树；只允许两份 GoldenGate 配置增加延时参数。"""
+    def 文件表(目录):
+        结果 = {}
+        for 路径 in 目录.rglob("*"):
+            if 路径.is_symlink():
+                raise SystemExit(f"拒绝对包含链接的目录执行 O 派生: {路径.name}")
+            if 路径.is_file():
+                结果[路径.relative_to(目录).as_posix()] = 路径
+        return 结果
+
+    基准文件 = 文件表(基准)
+    候选文件 = 文件表(候选)
+    if 基准文件.keys() != 候选文件.keys():
+        raise SystemExit("O 与 N 的文件清单不一致")
+    允许配置 = {f"{版本}/GoldenGate/EFI/OC/config.plist" for 版本 in ("DEBUG", "RELEASE")}
+    for 相对, 基准路径 in 基准文件.items():
+        候选路径 = 候选文件[相对]
+        if 相对 in 允许配置:
+            预期 = O配置(plistlib.loads(基准路径.read_bytes()), 固件数据)
+            实际 = plistlib.loads(候选路径.read_bytes())
+            if not 配置值完全相同(实际, 预期):
+                raise SystemExit(f"O 配置超出允许差异: {相对}")
+        elif 基准路径.read_bytes() != 候选路径.read_bytes():
+            raise SystemExit(f"O 非配置载荷发生变化: {相对}")
+
+
+def 构建O(输出, 参数):
+    """从实测 N 私有候选原样复制双版本目录，只在两份图形配置增加延时参数。"""
+    固件路径, 基准 = Path(参数[0]), Path(参数[1])
+    if not 基准.is_dir() or 基准.is_symlink():
+        raise SystemExit("O 需要已实测且含双版本的 N 私有候选目录")
+    if any(路径.is_symlink() for 路径 in 基准.rglob("*")):
+        raise SystemExit("N 基准目录包含链接")
+    if 输出.is_symlink() or 输出.exists():
+        raise FileExistsError(输出)
+    输出 = 输出.resolve()
+    if 输出.is_relative_to(根目录) and not 输出.is_relative_to(根目录 / "Picker-EFI"):
+        raise SystemExit("请使用 Picker-EFI 下的新目录，或仓库外的新目录")
+    输出.parent.mkdir(parents=True, exist_ok=True)
+    固件数据 = 读取固件(固件路径)
+    身份 = []
+    for 版本 in ("DEBUG", "RELEASE"):
+        配置路径 = 基准 / 版本 / "GoldenGate/EFI/OC/config.plist"
+        if not 配置路径.is_file():
+            raise SystemExit(f"N 基准缺少 {版本} GoldenGate 配置")
+        身份.append(读取迷你身份(配置路径))
+        O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
+    if 身份[0] != 身份[1]:
+        raise SystemExit("N 的 DEBUG 与 RELEASE 身份不一致")
+    with tempfile.TemporaryDirectory(dir=输出.parent) as 临时:
+        候选 = Path(临时) / "publish"
+        shutil.copytree(基准, 候选)
+        for 版本 in ("DEBUG", "RELEASE"):
+            配置路径 = 候选 / 版本 / "GoldenGate/EFI/OC/config.plist"
+            配置 = O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
+            配置路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
+            工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
+            结果 = 运行工具(工具包, "ocvalidate", 配置路径)
+            if 结果.returncode:
+                raise SystemExit(结果.stdout + 结果.stderr)
+        核对O目录(基准, 候选, 固件数据)
+        发布新目录(候选, 输出)
+    print("O", "GoldenGate 通过 ocvalidate；仅 GoldenGate boot-args 增加 -NRedDPDelay", 输出)
 
 
 if __name__ == "__main__":
@@ -364,8 +449,14 @@ if __name__ == "__main__":
     模式.add_argument("--rescue-l", nargs=3, metavar=("ROM", "LAYOUT", "BOOT_SNAPSHOT"), help="L 实验，仅用于已核验布局的本机内盘")
     模式.add_argument("--macos-m", type=Path, metavar="ROM", help="M 实验，保留 L 的映射和菜单，撤销 Ubuntu 临时选择")
     模式.add_argument("--mini-n", type=Path, metavar="ROM", help="N 实验，从 M 隔离构建 Macmini8,1 图形候选")
-    模式.add_argument("--mini-o", nargs=2, metavar=("ROM", "N_CONFIG"),
-                    help="O 实验，复用 N 私有配置中的 Macmini8,1 身份，仅追加 NRedDPDelay")
+    模式.add_argument("--mini-o", nargs=2, metavar=("ROM", "N_ROOT"),
+                    help="O 实验，从实测 N 私有候选原样复制，仅在 GoldenGate 配置追加 NRedDPDelay")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l, 参数.macos_m,
-         参数.mini_n, 参数.mini_o)
+    if 参数.mini_o is not None:
+        if any(项 is not None for 项 in (参数.daily_vbios, 参数.first_boot, 参数.metal_vbios,
+                                          参数.rescue_l, 参数.macos_m, 参数.mini_n)):
+            raise SystemExit("O 不能与其他引导模式混用")
+        构建O(参数.output, 参数.mini_o)
+    else:
+        构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l, 参数.macos_m,
+             参数.mini_n)

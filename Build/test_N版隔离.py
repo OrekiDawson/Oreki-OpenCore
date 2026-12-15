@@ -1,6 +1,7 @@
 """用脱敏基线验证 N 与 M 的差异边界。"""
 import copy
 import plistlib
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,13 +48,12 @@ class MiniN(unittest.TestCase):
                 picker.生成迷你身份()
             self.assertNotIn('sensitive', str(result.exception))
 
-    def test_o_only_adds_dp_delay_to_same_n_identity(self):
+    def test_O版仅向N版追加DP延时(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
             tool.return_value.returncode = 0
             ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
                          SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
             n_path = Path(tmp) / 'N.plist'
-            o_path = Path(tmp) / 'O.plist'
             for variant in ('DEBUG', 'RELEASE'):
                 with self.subTest(variant=variant):
                     base = plistlib.loads((根目录 / 'Profiles' / f'{variant}.sanitized.plist').read_bytes())
@@ -61,17 +61,46 @@ class MiniN(unittest.TestCase):
                     args['boot-args'] = (args['boot-args'] + ' -NRedOff').strip()
                     picker.首启配置(n_path, variant, copy.deepcopy(base), 'N', b'fixture', 迷你身份=ident)
                     n_config = plistlib.loads(n_path.read_bytes())
-                    picker.首启配置(o_path, variant, copy.deepcopy(base), 'O', b'fixture', 迷你身份=ident)
-                    o_config = plistlib.loads(o_path.read_bytes())
+                    o_config = picker.O配置(n_config, b'fixture')
                     n_args = n_config['NVRAM']['Add'][picker.苹果]['boot-args']
                     o_args = o_config['NVRAM']['Add'][picker.苹果]['boot-args']
                     self.assertEqual(o_args, (n_args + ' -NRedDPDelay').strip())
                     o_config['NVRAM']['Add'][picker.苹果]['boot-args'] = n_args
-                    self.assertEqual(plistlib.dumps(o_config, fmt=plistlib.FMT_BINARY, sort_keys=True),
-                                     plistlib.dumps(n_config, fmt=plistlib.FMT_BINARY, sort_keys=True))
+                    self.assertTrue(picker.配置值完全相同(o_config, n_config))
                     self.assertEqual(picker.读取迷你身份(n_path), ident)
+                    with self.assertRaises(SystemExit):
+                        picker.O配置(n_config, b'other!')
+                    with self.assertRaises(SystemExit):
+                        picker.O配置(picker.O配置(n_config, b'fixture'), b'fixture')
 
-    def test_o_rejects_missing_or_invalid_mini_identity(self):
+    def test_O版文件树仅允许两份图形配置变化(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
+            tool.return_value.returncode = 0
+            root = Path(tmp) / 'N'
+            candidate = Path(tmp) / 'O'
+            ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
+                         SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
+            for variant in ('DEBUG', 'RELEASE'):
+                base = plistlib.loads((根目录 / 'Profiles' / f'{variant}.sanitized.plist').read_bytes())
+                args = base['NVRAM']['Add'][picker.苹果]
+                args['boot-args'] = (args['boot-args'] + ' -NRedOff').strip()
+                path = root / variant / 'GoldenGate/EFI/OC/config.plist'
+                path.parent.mkdir(parents=True)
+                picker.首启配置(path, variant, base, 'N', b'fixture', 迷你身份=ident)
+            payload = root / 'DEBUG/GoldenGate/EFI/OC/Resources/fixture.bin'
+            payload.parent.mkdir(parents=True)
+            payload.write_bytes(b'identical payload')
+            shutil.copytree(root, candidate)
+            for variant in ('DEBUG', 'RELEASE'):
+                path = candidate / variant / 'GoldenGate/EFI/OC/config.plist'
+                config = picker.O配置(plistlib.loads(path.read_bytes()), b'fixture')
+                path.write_bytes(plistlib.dumps(config, sort_keys=False))
+            picker.核对O目录(root, candidate, b'fixture')
+            payload.write_bytes(b'changed payload')
+            with self.assertRaises(SystemExit):
+                picker.核对O目录(root, candidate, b'fixture')
+
+    def test_O版拒绝缺失或无效迷你身份(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具'):
             path = Path(tmp) / 'config.plist'
             ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
