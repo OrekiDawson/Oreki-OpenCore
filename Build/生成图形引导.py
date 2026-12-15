@@ -1,6 +1,7 @@
 """从已有构建结果生成图形选择器和文字救援目录。"""
 import argparse
 import ctypes
+import json
 import os
 import plistlib
 import shutil
@@ -100,6 +101,31 @@ def 发布新目录(工作, 输出):
 引导命名空间 = "4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102"
 
 
+def 启动数据(分区):
+    if not isinstance(分区, uuid.UUID) or not 分区.int:
+        raise SystemExit("L 需要本机共享 ESP 的 GPT 分区标识")
+    # 与内盘 Ubuntu 的 EFI_LOAD_OPTION 对照。HD 节点限定第一分区及扇区范围。
+    硬盘 = struct.pack("<BBHIQQ16sBB", 4, 1, 42, 1, 2048, 2201600, 分区.bytes_le, 2, 2)
+    路径 = (r"\EFI\UBUNTU\SHIMX64.EFI" + "\0").encode("utf-16le")
+    设备 = 硬盘 + struct.pack("<BBH", 4, 4, len(路径) + 4) + 路径 + b"\x7f\xff\x04\x00"
+    return struct.pack("<IH", 1, len(设备)) + "Ubuntu\0".encode("utf-16le") + 设备
+
+
+def 核对救援路径(布局, 记录):
+    """只接受本机已核验的 sfdisk 布局和原 Ubuntu efivarfs 快照。"""
+    表 = 布局["partitiontable"]
+    项 = 表["partitions"][0]
+    if (表["label"] != "gpt" or 表["unit"] != "sectors" or 表["sectorsize"] != 512
+            or 项["node"] != "/dev/nvme0n1p1" or 项["start"] != 2048 or 项["size"] != 2201600
+            or 项["type"].upper() != "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"):
+        raise SystemExit("共享 ESP 布局变化，停止生成")
+    分区 = uuid.UUID(项["uuid"])
+    原值 = bytes.fromhex(记录["boot"]["Boot000A"])
+    if 原值 != struct.pack("<I", 7) + 启动数据(分区):
+        raise SystemExit("原 Ubuntu 启动项与目标 ESP 不一致")
+    return 分区
+
+
 def 救援配置(配置, 分区):
     引导 = 配置["Booter"]
     菜单 = 配置["Misc"]["Boot"]
@@ -110,15 +136,9 @@ def 救援配置(配置, 分区):
             or not 配置["UEFI"]["Quirks"]["RequestBootVarRouting"]
             or any(键.upper() == 引导命名空间 for 键 in 变量["Add"])):
         raise SystemExit("L 的内存映射或临时启动变量前提不成立")
-    if not isinstance(分区, uuid.UUID) or not 分区.int:
-        raise SystemExit("L 需要本机共享 ESP 的 GPT 分区标识")
-    # 与内盘 Ubuntu 的 EFI_LOAD_OPTION 对照。HD 节点限定第一分区及扇区范围。
-    硬盘 = struct.pack("<BBHIQQ16sBB", 4, 1, 42, 1, 2048, 2201600, 分区.bytes_le, 2, 2)
-    路径 = (r"\EFI\UBUNTU\SHIMX64.EFI" + "\0").encode("utf-16le")
-    设备 = 硬盘 + struct.pack("<BBH", 4, 4, len(路径) + 4) + 路径 + b"\x7f\xff\x04\x00"
     # 仅 OpenCore 私有易失变量。已有值由 OpenCore 保留，部署前必须排除冲突。
     变量["Add"][引导命名空间] = {
-        "OCBt0090": struct.pack("<IH", 1, len(设备)) + "Ubuntu\0".encode("utf-16le") + 设备,
+        "OCBt0090": 启动数据(分区),
         "OCBtNext": b"\x90\x00",
     }
     菜单["Timeout"] = 5
@@ -192,7 +212,7 @@ def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None):
         if any(项 is not None for 项 in (实验固件, 固件, 实验)):
             raise SystemExit("L 不能与其他引导模式混用")
         固件数据 = 读取固件(Path(救援[0]))
-        分区 = uuid.UUID(救援[1])
+        分区 = 核对救援路径(json.loads(Path(救援[1]).read_bytes()), json.loads(Path(救援[2]).read_bytes()))
         实验 = "L"
     if 实验固件 is not None:
         if 实验 is not None or 固件 is not None:
@@ -248,6 +268,6 @@ if __name__ == "__main__":
     模式.add_argument("--first-boot", choices=("E", "F", "G", "H", "I", "J"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     模式.add_argument("--metal-vbios", type=Path, help="K 实验，仅图形版启用 NootedRed 并提供本机核显固件")
-    模式.add_argument("--rescue-l", nargs=2, metavar=("ROM", "ESP_PARTUUID"), help="L 实验，仅用于已核验布局的本机内盘")
+    模式.add_argument("--rescue-l", nargs=3, metavar=("ROM", "LAYOUT", "BOOT_SNAPSHOT"), help="L 实验，仅用于已核验布局的本机内盘")
     参数 = 解析器.parse_args()
     构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l)

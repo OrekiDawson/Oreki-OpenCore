@@ -13,6 +13,19 @@ from 生成NRed单变量测试EFI import 苹果, 根目录
 
 
 class RescueL(unittest.TestCase):
+    def test_source_mismatch(self):
+        part = uuid.UUID(int=1)
+        entry = dict(node='/dev/nvme0n1p1', start=2048, size=2201600, uuid=str(part),
+                     type='C12A7328-F81F-11D2-BA4B-00A0C93EC93B')
+        layout = dict(partitiontable=dict(label='gpt', unit='sectors', sectorsize=512, partitions=[entry]))
+        boot = dict(boot=dict(Boot000A='07000000' + picker.启动数据(part).hex()))
+        self.assertEqual(picker.核对救援路径(layout, boot), part)
+        for field, value in [('size', 2201601), ('start', 4096), ('node', '/dev/nvme0n1p2'), ('uuid', str(uuid.UUID(int=2)))]:
+            changed = copy.deepcopy(layout)
+            changed['partitiontable']['partitions'][0][field] = value
+            with self.assertRaises(SystemExit):
+                picker.核对救援路径(changed, boot)
+
     def test_l_delta(self):
         part = uuid.UUID(int=1)
         with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
