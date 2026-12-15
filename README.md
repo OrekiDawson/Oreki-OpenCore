@@ -8,7 +8,7 @@
 
 ## 目前做到哪里了
 
-[v0.3.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.3.0) 的 K 版已通过[内盘启动和图形验收](Reports/Vega7-K.md#正式路径启动验收)。12 月 15 日 12:30，主板自动从内盘加载 EFI/OC 中的 K。窗口最小化和恢复在使用缩放效果后已流畅。Edge 花屏、GPU 重置和自动息屏后黑屏仍待解决，暂不建议用作日常稳定环境。
+[v0.3.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.3.0) 的 K 版已通过[内盘启动和图形验收](Reports/Vega7-K.md#正式路径启动验收)。12 月 15 日 12:30，主板自动从内盘加载 EFI/OC 中的 K。窗口最小化和恢复在使用缩放效果后已流畅。**[P0 #41](Reports/P0-41.md) 尚未解决。** 微信与 Edge 出现花屏，系统发生 GPU 重置及 WindowServer 超时引发的异常重启。请保留救援环境，K 版不适合日常使用。
 
 2026 年 12 月 14 日，J 版 EFI 首次成功进入 macOS Sequoia 15.8.3（24H241）桌面。OpenCore 1.0.8 DEBUG、iMacPro1,1，主板 DP 输出，Safari、Edge 和基本联网已验证。
 
@@ -40,7 +40,7 @@
 | macOS 安装与桌面 | 已验证 | Sequoia 15.8.3 |
 | 主板 DP 输出 | 已实测 | K 版 1920 × 1080，显存 512 MB，壁纸恢复。[自动息屏后黑屏 #36](https://github.com/OrekiDawson/Oreki-OpenCore/issues/36) 待修复 |
 | Vega 7 Metal | K 版已实测 | Metal 3，65,536 像素回读匹配，WindowServer 硬件合成 |
-| 图形稳定性 | 有已知问题 | 记录到 GPU 挂起和重置，Edge 花屏原因待查 |
+| 图形稳定性 | P0 未通过 | [跨应用花屏、GPU 挂起、重置和异常重启](Reports/P0-41.md) |
 | RTX 2060 | 不支持 macOS 图形加速 | 保留其他系统使用，隔离效果待验收 |
 | 浏览器与基本联网 | 部分可用 | Safari 和 Edge 能运行，Edge 花屏和卡顿仍在排查 |
 | RTL8125 | 待专项验收 | 已注入对应驱动 |
@@ -59,7 +59,7 @@
 | v0.1.0-pre.1 | 首次桌面与可复现基线 | 已发布 |
 | v0.2.0 | 内部 ESP 独立引导 | 已发布 |
 | v0.3.0 | [Vega 7 Metal 硬件加速](Reports/Vega7-K.md) | 内盘自动启动、Metal 与窗口交互已实测 |
-| v0.4.0 | ACPI、PCIe、RTX 隔离与启动性能 | 同步排查图形稳定性 |
+| v0.4.0 | 优先解决 [#41](Reports/P0-41.md) | 稳定性通过后恢复 ACPI、PCIe、RTX 隔离和启动性能工作 |
 | 后续 | 硬件兼容性与稳定性 | 持续研究 |
 
 ## 如果你也想尝试
