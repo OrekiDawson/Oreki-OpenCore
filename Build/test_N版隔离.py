@@ -49,56 +49,88 @@ class MiniN(unittest.TestCase):
             self.assertNotIn('sensitive', str(result.exception))
 
     def test_O版仅向N版追加DP延时(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
-            tool.return_value.returncode = 0
-            ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
-                         SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
-            n_path = Path(tmp) / 'N.plist'
-            for variant in ('DEBUG', 'RELEASE'):
-                with self.subTest(variant=variant):
-                    base = plistlib.loads((根目录 / 'Profiles' / f'{variant}.sanitized.plist').read_bytes())
-                    args = base['NVRAM']['Add'][picker.苹果]
-                    args['boot-args'] = (args['boot-args'] + ' -NRedOff').strip()
-                    picker.首启配置(n_path, variant, copy.deepcopy(base), 'N', b'fixture', 迷你身份=ident)
-                    n_config = plistlib.loads(n_path.read_bytes())
-                    o_config = picker.O配置(n_config, b'fixture')
-                    n_args = n_config['NVRAM']['Add'][picker.苹果]['boot-args']
-                    o_args = o_config['NVRAM']['Add'][picker.苹果]['boot-args']
-                    self.assertEqual(o_args, (n_args + ' -NRedDPDelay').strip())
-                    o_config['NVRAM']['Add'][picker.苹果]['boot-args'] = n_args
-                    self.assertTrue(picker.配置值完全相同(o_config, n_config))
-                    self.assertEqual(picker.读取迷你身份(n_path), ident)
+        with tempfile.TemporaryDirectory() as 临时目录, patch.object(picker, '运行工具') as 模拟工具:
+            模拟工具.return_value.returncode = 0
+            身份 = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
+                        SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
+            N路径 = Path(临时目录) / 'N.plist'
+            for 变体 in ('DEBUG', 'RELEASE'):
+                with self.subTest(变体=变体):
+                    基线 = plistlib.loads((根目录 / 'Profiles' / f'{变体}.sanitized.plist').read_bytes())
+                    参数 = 基线['NVRAM']['Add'][picker.苹果]
+                    参数['boot-args'] = (参数['boot-args'] + ' -NRedOff').strip()
+                    picker.首启配置(N路径, 变体, copy.deepcopy(基线), 'N', b'fixture', 迷你身份=身份)
+                    N配置 = plistlib.loads(N路径.read_bytes())
+                    O配置 = picker.O配置(N配置, b'fixture')
+                    N参数 = N配置['NVRAM']['Add'][picker.苹果]['boot-args']
+                    O参数 = O配置['NVRAM']['Add'][picker.苹果]['boot-args']
+                    分隔符 = ' ' if N参数 and not N参数[-1].isspace() else ''
+                    self.assertEqual(O参数, N参数 + 分隔符 + '-NRedDPDelay')
+                    O配置['NVRAM']['Add'][picker.苹果]['boot-args'] = N参数
+                    self.assertTrue(picker.配置值完全相同(O配置, N配置))
+                    self.assertEqual(picker.读取迷你身份(N路径), 身份)
                     with self.assertRaises(SystemExit):
-                        picker.O配置(n_config, b'other!')
+                        picker.O配置(N配置, b'other!')
                     with self.assertRaises(SystemExit):
-                        picker.O配置(picker.O配置(n_config, b'fixture'), b'fixture')
+                        picker.O配置(picker.O配置(N配置, b'fixture'), b'fixture')
+            带空白 = copy.deepcopy(N配置)
+            带空白['NVRAM']['Add'][picker.苹果]['boot-args'] = '  -v keepsyms=1 debug=0x100 '
+            self.assertEqual(
+                picker.O配置(带空白, b'fixture')['NVRAM']['Add'][picker.苹果]['boot-args'],
+                '  -v keepsyms=1 debug=0x100 -NRedDPDelay')
 
     def test_O版文件树仅允许两份图形配置变化(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
-            tool.return_value.returncode = 0
-            root = Path(tmp) / 'N'
-            candidate = Path(tmp) / 'O'
-            ident = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
-                         SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
-            for variant in ('DEBUG', 'RELEASE'):
-                base = plistlib.loads((根目录 / 'Profiles' / f'{variant}.sanitized.plist').read_bytes())
-                args = base['NVRAM']['Add'][picker.苹果]
-                args['boot-args'] = (args['boot-args'] + ' -NRedOff').strip()
-                path = root / variant / 'GoldenGate/EFI/OC/config.plist'
-                path.parent.mkdir(parents=True)
-                picker.首启配置(path, variant, base, 'N', b'fixture', 迷你身份=ident)
-            payload = root / 'DEBUG/GoldenGate/EFI/OC/Resources/fixture.bin'
-            payload.parent.mkdir(parents=True)
-            payload.write_bytes(b'identical payload')
-            shutil.copytree(root, candidate)
-            for variant in ('DEBUG', 'RELEASE'):
-                path = candidate / variant / 'GoldenGate/EFI/OC/config.plist'
-                config = picker.O配置(plistlib.loads(path.read_bytes()), b'fixture')
-                path.write_bytes(plistlib.dumps(config, sort_keys=False))
-            picker.核对O目录(root, candidate, b'fixture')
-            payload.write_bytes(b'changed payload')
+        with tempfile.TemporaryDirectory() as 临时目录, patch.object(picker, '运行工具') as 模拟工具:
+            模拟工具.return_value.returncode = 0
+            根 = Path(临时目录) / 'N'
+            候选 = Path(临时目录) / 'O'
+            身份 = dict(SystemProductName='Macmini8,1', MLB='Y' * 17, ROM=b'123456',
+                        SystemSerialNumber='X' * 12, SystemUUID='11111111-2222-3333-4444-555555555555')
+            for 变体 in ('DEBUG', 'RELEASE'):
+                基线 = plistlib.loads((根目录 / 'Profiles' / f'{变体}.sanitized.plist').read_bytes())
+                参数 = 基线['NVRAM']['Add'][picker.苹果]
+                参数['boot-args'] = (参数['boot-args'] + ' -NRedOff').strip()
+                GoldenGate配置 = 根 / 变体 / 'GoldenGate/EFI/OC/config.plist'
+                GoldenGate配置.parent.mkdir(parents=True)
+                picker.首启配置(GoldenGate配置, 变体, 基线, 'N', b'fixture', 迷你身份=身份)
+                最小配置 = plistlib.loads(GoldenGate配置.read_bytes())
+                for 区, 列表 in (('ACPI', ()), ('UEFI', ('Drivers',)), ('Kernel', ('Add',)), ('Misc', ('Tools',))):
+                    if 列表:
+                        最小配置[区][列表[0]] = []
+                    else:
+                        最小配置[区]['Add'] = []
+                GoldenGate配置.write_bytes(plistlib.dumps(最小配置, sort_keys=False))
+                for 模式 in ('GoldenGate', 'Text'):
+                    efi = 根 / 变体 / 模式 / 'EFI'
+                    for 文件 in ('BOOT/BOOTx64.efi', 'OC/OpenCore.efi'):
+                        path = efi / 文件
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(b'fixture')
+                    (efi / 'OC/Resources').mkdir(parents=True)
+                for 文件 in (
+                        'Image/Acidanthera/GoldenGate/Cursor.icns', 'Font/Font_1x.bin',
+                        'Font/Font_2x.bin', 'Label/EFIBoot.lbl'):
+                    path = 根 / 变体 / 'GoldenGate/EFI/OC/Resources' / 文件
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b'fixture')
+                (根 / 变体 / 'GoldenGate/EFI/ubuntu').mkdir(parents=True)
+                (根 / 变体 / 'GoldenGate/EFI/ubuntu/.contentDetails').write_bytes(b'Ubuntu')
+                Text配置 = 根 / 变体 / 'Text/EFI/OC/config.plist'
+                Text配置.write_bytes(plistlib.dumps(最小配置, sort_keys=False))
+            载荷 = 根 / 'DEBUG/GoldenGate/EFI/OC/Resources/fixture.bin'
+            载荷.write_bytes(b'identical payload')
+            picker.核对O基准(根, b'fixture')
+            picker.复制私有树(根, 候选)
+            for 变体 in ('DEBUG', 'RELEASE'):
+                路径 = 候选 / 变体 / 'GoldenGate/EFI/OC/config.plist'
+                配置 = picker.O配置(plistlib.loads(路径.read_bytes()), b'fixture')
+                路径.write_bytes(plistlib.dumps(配置, sort_keys=False))
+            picker.核对O目录(根, 候选, b'fixture')
+            载荷.write_bytes(b'changed payload')
             with self.assertRaises(SystemExit):
-                picker.核对O目录(root, candidate, b'fixture')
+                picker.核对O目录(根, 候选, b'fixture')
+            with self.assertRaises(SystemExit):
+                picker.构建O(根 / 'O', ['ignored', str(根)])
 
     def test_O版拒绝缺失或无效迷你身份(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具'):

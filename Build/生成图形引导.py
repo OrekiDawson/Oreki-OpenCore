@@ -365,12 +365,78 @@ def O配置(基准, 固件数据):
     if type(基准参数) is not str or "-NRedDPDelay" in 基准参数.split():
         raise SystemExit("O 的 N 基准启动参数不合法")
     结果 = copy.deepcopy(基准)
-    结果["NVRAM"]["Add"][苹果]["boot-args"] = (基准参数 + " -NRedDPDelay").strip()
+    分隔符 = " " if 基准参数 and not 基准参数[-1].isspace() else ""
+    结果["NVRAM"]["Add"][苹果]["boot-args"] = 基准参数 + 分隔符 + "-NRedDPDelay"
     还原 = copy.deepcopy(结果)
     还原["NVRAM"]["Add"][苹果]["boot-args"] = 基准参数
     if not 配置值完全相同(还原, 基准):
         raise SystemExit("O 除启动参数外仍有配置差异")
     return 结果
+
+
+def 核对EFI载荷(efi, 模式):
+    """核对配置引用的 ACPI、驱动、kext 和工具，以及引导与救援入口。"""
+    配置路径 = efi / "OC/config.plist"
+    for 相对 in ("BOOT/BOOTx64.efi", "OC/OpenCore.efi", "OC/config.plist"):
+        if not (efi / 相对).is_file():
+            raise SystemExit(f"{模式} 缺少必要引导文件: {相对}")
+    配置 = plistlib.loads(配置路径.read_bytes())
+    oc = (efi / "OC").resolve()
+
+    def 必须存在(路径):
+        实际 = 路径.resolve()
+        if not 实际.is_relative_to(oc) or not 实际.is_file():
+            raise SystemExit(f"{模式} 缺少配置引用的载荷: {路径.name}")
+
+    for 项 in 配置["ACPI"]["Add"]:
+        必须存在(oc / "ACPI" / 项["Path"])
+    for 项 in 配置["UEFI"]["Drivers"]:
+        必须存在(oc / "Drivers" / 项["Path"])
+    for 项 in 配置["Kernel"]["Add"]:
+        根 = oc / "Kexts" / 项["BundlePath"]
+        if not 根.resolve().is_relative_to(oc) or not 根.is_dir():
+            raise SystemExit(f"{模式} 缺少配置引用的 kext: {项['BundlePath']}")
+        for 键 in ("PlistPath", "ExecutablePath"):
+            if 项.get(键):
+                必须存在(根 / 项[键])
+    for 项 in 配置["Misc"]["Tools"]:
+        必须存在(oc / "Tools" / 项["Path"])
+    if 模式 == "GoldenGate":
+        for 相对 in (
+                "Resources/Image/Acidanthera/GoldenGate/Cursor.icns",
+                "Resources/Font/Font_1x.bin", "Resources/Font/Font_2x.bin",
+                "Resources/Label/EFIBoot.lbl", "ubuntu/.contentDetails"):
+            if 相对.startswith("ubuntu/"):
+                if not (efi / 相对).is_file():
+                    raise SystemExit(f"GoldenGate 缺少 Ubuntu 名称载荷: {相对}")
+            else:
+                必须存在(efi / "OC" / 相对)
+
+
+def 核对O基准(快照, 固件数据):
+    身份 = []
+    for 版本 in ("DEBUG", "RELEASE"):
+        for 模式 in ("GoldenGate", "Text"):
+            核对EFI载荷(快照 / 版本 / 模式 / "EFI", 模式)
+        配置路径 = 快照 / 版本 / "GoldenGate/EFI/OC/config.plist"
+        配置 = plistlib.loads(配置路径.read_bytes())
+        O配置(配置, 固件数据)
+        身份.append(读取迷你身份(配置路径))
+    if 身份[0] != 身份[1]:
+        raise SystemExit("N 的 DEBUG 与 RELEASE 身份不一致")
+
+
+def 复制私有树(源, 目标):
+    if sys.platform == "win32" and sys.version_info < (3, 12, 4):
+        raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
+    目标.mkdir(mode=0o700)
+    for 项 in 源.iterdir():
+        if 项.is_dir():
+            shutil.copytree(项, 目标 / 项.name)
+        elif 项.is_file():
+            shutil.copy2(项, 目标 / 项.name)
+        else:
+            raise SystemExit("N 基准包含特殊文件")
 
 
 def 核对O目录(基准, 候选, 固件数据):
@@ -409,23 +475,22 @@ def 构建O(输出, 参数):
         raise SystemExit("N 基准目录包含链接")
     if 输出.is_symlink() or 输出.exists():
         raise FileExistsError(输出)
+    基准 = 基准.resolve()
     输出 = 输出.resolve()
     if 输出.is_relative_to(根目录) and not 输出.is_relative_to(根目录 / "Picker-EFI"):
         raise SystemExit("请使用 Picker-EFI 下的新目录，或仓库外的新目录")
+    if 输出.is_relative_to(基准):
+        raise SystemExit("O 输出不能位于 N 基准目录内")
+    if sys.platform == "win32" and sys.version_info < (3, 12, 4):
+        raise SystemExit("Windows 图形构建需支持私有目录权限的 Python 3.12.4 或更新版本")
     输出.parent.mkdir(parents=True, exist_ok=True)
     固件数据 = 读取固件(固件路径)
-    身份 = []
-    for 版本 in ("DEBUG", "RELEASE"):
-        配置路径 = 基准 / 版本 / "GoldenGate/EFI/OC/config.plist"
-        if not 配置路径.is_file():
-            raise SystemExit(f"N 基准缺少 {版本} GoldenGate 配置")
-        身份.append(读取迷你身份(配置路径))
-        O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
-    if 身份[0] != 身份[1]:
-        raise SystemExit("N 的 DEBUG 与 RELEASE 身份不一致")
     with tempfile.TemporaryDirectory(dir=输出.parent) as 临时:
+        快照 = Path(临时) / "N"
         候选 = Path(临时) / "publish"
-        shutil.copytree(基准, 候选)
+        复制私有树(基准, 快照)
+        核对O基准(快照, 固件数据)
+        复制私有树(快照, 候选)
         for 版本 in ("DEBUG", "RELEASE"):
             配置路径 = 候选 / 版本 / "GoldenGate/EFI/OC/config.plist"
             配置 = O配置(plistlib.loads(配置路径.read_bytes()), 固件数据)
@@ -434,7 +499,7 @@ def 构建O(输出, 参数):
             结果 = 运行工具(工具包, "ocvalidate", 配置路径)
             if 结果.returncode:
                 raise SystemExit(结果.stdout + 结果.stderr)
-        核对O目录(基准, 候选, 固件数据)
+        核对O目录(快照, 候选, 固件数据)
         发布新目录(候选, 输出)
     print("O", "GoldenGate 通过 ocvalidate；仅 GoldenGate boot-args 增加 -NRedDPDelay", 输出)
 
