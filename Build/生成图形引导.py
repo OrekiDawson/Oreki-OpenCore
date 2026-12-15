@@ -1,10 +1,13 @@
 """从已有构建结果生成图形选择器和文字救援目录。"""
 import argparse
 import ctypes
+import json
 import os
 import plistlib
 import shutil
+import struct
 import sys
+import uuid
 import tempfile
 from pathlib import Path
 
@@ -92,7 +95,73 @@ def 发布新目录(工作, 输出):
         raise OSError(错误码, os.strerror(错误码), 输出)
 
 
-def 首启配置(文件, 版本, 配置, 实验, 固件数据=None):
+# 本机 BIOS 2803 当前内存映射。仅将 PCIe ECAM 排除在运行时映射之外。
+保留映射 = (0xFD200000, 0xFD600000, 0xFEA00000, 0xFEB80000, 0xFEC10000, 0xFEC30000,
+          0xFED00000, 0xFED40000, 0xFED80000, 0xFEDC2000, 0xFEDD4000, 0xFF000000)
+引导命名空间 = "4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102"
+
+
+def 设备路径(分区):
+    if not isinstance(分区, uuid.UUID) or not 分区.int:
+        raise SystemExit("L 需要本机共享 ESP 的 GPT 分区标识")
+    # 与内盘 Ubuntu 的 EFI_LOAD_OPTION 对照。HD 节点限定第一分区及扇区范围。
+    硬盘 = struct.pack("<BBHIQQ16sBB", 4, 1, 42, 1, 2048, 2201600, 分区.bytes_le, 2, 2)
+    路径 = (r"\EFI\UBUNTU\SHIMX64.EFI" + "\0").encode("utf-16le")
+    设备 = 硬盘 + struct.pack("<BBH", 4, 4, len(路径) + 4) + 路径 + b"\x7f\xff\x04\x00"
+    return 设备
+
+
+def 启动数据(分区):
+    设备 = 设备路径(分区)
+    return struct.pack("<IH", 1, len(设备)) + "Ubuntu\0".encode("utf-16le") + 设备
+
+
+def 核对救援路径(布局, 记录):
+    """只接受本机已核验的 sfdisk 布局和原 Ubuntu efivarfs 快照。"""
+    表 = 布局["partitiontable"]
+    项 = 表["partitions"][0]
+    if (表["label"] != "gpt" or 表["unit"] != "sectors" or 表["sectorsize"] != 512
+            or 项["node"] != "/dev/nvme0n1p1" or 项["start"] != 2048 or 项["size"] != 2201600
+            or 项["type"].upper() != "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"):
+        raise SystemExit("共享 ESP 布局变化，停止生成")
+    分区 = uuid.UUID(项["uuid"])
+    原值 = bytes.fromhex(记录["boot"]["Boot000A"])
+    # efivarfs 属性与 EFI_LOAD_OPTION 头共 10 字节，描述是以零结尾的 CHAR16 数组。
+    if len(原值) < 12 or struct.unpack_from("<II", 原值) != (7, 1):
+        raise SystemExit("原 Ubuntu 启动项属性不符，要求已启用的普通引导项")
+    长度 = struct.unpack_from("<H", 原值, 8)[0]
+    起点 = next((i + 2 for i in range(10, len(原值) - 1, 2) if 原值[i:i+2] == b"\0\0"), None)
+    预期 = 设备路径(分区)
+    if 起点 is None or 长度 != len(预期) or 原值[起点:起点+长度] != 预期:
+        raise SystemExit("原 Ubuntu 启动项与目标 ESP 不一致")
+    # OpenCore 1.0.8 的 AddBootEntryFromBootOption 会丢弃加载参数。
+    # 仅接受本机无附加参数的 shim，避免把不同启动语义当作已核验的路径。
+    if 起点 + 长度 != len(原值):
+        raise SystemExit("Ubuntu 启动项带有额外参数，须先验证 OpenCore 的加载行为")
+    return 分区
+
+
+def 救援配置(配置, 分区):
+    引导 = 配置["Booter"]
+    菜单 = 配置["Misc"]["Boot"]
+    变量 = 配置["NVRAM"]
+    if (引导["MmioWhitelist"] or 引导["Quirks"]["DevirtualiseMmio"]
+            or not 引导["Quirks"]["ProvideCustomSlide"] or not 菜单["ShowPicker"]
+            or 菜单["LauncherOption"] != "Disabled" or 变量["WriteFlash"]
+            or not 配置["UEFI"]["Quirks"]["RequestBootVarRouting"]
+            or any(键.upper() == 引导命名空间 for 键 in 变量["Add"])):
+        raise SystemExit("L 的内存映射或临时启动变量前提不成立")
+    # 仅 OpenCore 私有易失变量。已有值由 OpenCore 保留，部署前必须排除冲突。
+    变量["Add"][引导命名空间] = {
+        "OCBt0090": 启动数据(分区),
+        "OCBtNext": b"\x90\x00",
+    }
+    菜单["Timeout"] = 5
+    引导["MmioWhitelist"] = [dict(Address=地址, Comment="Keep runtime MMIO", Enabled=True) for 地址 in 保留映射]
+    引导["Quirks"]["DevirtualiseMmio"] = True
+
+
+def 首启配置(文件, 版本, 配置, 实验, 固件数据=None, 分区=None):
     """从已通过检查的 D 图形配置重建实测差异，文字救援保持 D 的隔离参数。"""
     参数 = 配置["NVRAM"]["Add"][苹果]
     预期 = "-v keepsyms=1 debug=0x100" if 版本 == "DEBUG" else ""
@@ -128,21 +197,23 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None):
                        MinKernel="24.0.0", PlistPath="Contents/Info.plist"))
         if 版本 == "DEBUG":
             参数["boot-args"] += " -nvmefdbg"
-    elif 实验 in ("I", "J", "K"):
-        # I、J、K 保持相同的 AX200 隔离。J 保留图形隔离参数。
+    elif 实验 in ("I", "J", "K", "L"):
+        # I 至 L 保持相同的 AX200 隔离。J 保留图形隔离参数。
         无线组 = {"itlwm.kext", "IntelBluetoothFirmware.kext", "IntelBTPatcher.kext", "BlueToolFixup.kext"}
         目标 = [项 for 项 in 配置["Kernel"]["Add"] if 项["BundlePath"] in 无线组]
         if len(目标) != len(无线组) or {项["BundlePath"] for 项 in 目标 if 项["Enabled"]} != 无线组:
             raise SystemExit("AX200 首启基线不匹配")
         for 项 in 目标:
             项["Enabled"] = False
-        if 实验 == "K":
+        if 实验 in ("K", "L"):
             if not 固件数据:
-                raise SystemExit("K 需要校验过的本机核显固件")
+                raise SystemExit(f"{实验} 需要校验过的本机核显固件")
             属性 = 配置["DeviceProperties"]["Add"].setdefault(核显, {})
             if "ATY,bin_image" in 属性:
                 raise SystemExit("基线已有核显固件，停止生成")
             属性["ATY,bin_image"] = 固件数据
+        if 实验 == "L":
+            救援配置(配置, 分区)
     文件.write_bytes(plistlib.dumps(配置, sort_keys=False))
     工具包 = 根目录 / "rebuild-inputs" / ("OpenCore-DEBUG" if 版本 == "DEBUG" else "OpenCore")
     结果 = 运行工具(工具包, "ocvalidate", 文件)
@@ -150,8 +221,14 @@ def 首启配置(文件, 版本, 配置, 实验, 固件数据=None):
         raise SystemExit(结果.stdout + 结果.stderr)
 
 
-def 构建(输出, 固件, 实验=None, 实验固件=None):
-    固件数据 = None
+def 构建(输出, 固件, 实验=None, 实验固件=None, 救援=None):
+    固件数据 = 分区 = None
+    if 救援 is not None:
+        if any(项 is not None for 项 in (实验固件, 固件, 实验)):
+            raise SystemExit("L 不能与其他引导模式混用")
+        固件数据 = 读取固件(Path(救援[0]))
+        分区 = 核对救援路径(json.loads(Path(救援[1]).read_bytes()), json.loads(Path(救援[2]).read_bytes()))
+        实验 = "L"
     if 实验固件 is not None:
         if 实验 is not None or 固件 is not None:
             raise SystemExit("K 不能与其他引导模式混用")
@@ -191,7 +268,10 @@ def 构建(输出, 固件, 实验=None, 实验固件=None):
             if ("-NRedOff" in 配置["NVRAM"]["Add"][苹果]["boot-args"].split()) == 日常:
                 raise SystemExit("启动参数与所选阶段不符")
             if 实验:
-                首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据)
+                首启配置(图形 / "OC/config.plist", 版本, 配置, 实验, 固件数据, 分区)
+            if 实验 == "L":
+                (图形 / "ubuntu").mkdir()
+                (图形 / "ubuntu/.contentDetails").write_bytes(b"Ubuntu")
             print(版本, 实验 or ("日常" if 日常 else "D"), "GoldenGate 通过 ocvalidate，已核对资源数", len(资源))
         发布新目录(工作, 输出)
 
@@ -203,5 +283,6 @@ if __name__ == "__main__":
     模式.add_argument("--first-boot", choices=("E", "F", "G", "H", "I", "J"), help="生成首启实验图形 EFI，保留文字救援")
     模式.add_argument("--daily-vbios", type=Path, help="仅在本机固件对照通过后使用日常配置")
     模式.add_argument("--metal-vbios", type=Path, help="K 实验，仅图形版启用 NootedRed 并提供本机核显固件")
+    模式.add_argument("--rescue-l", nargs=3, metavar=("ROM", "LAYOUT", "BOOT_SNAPSHOT"), help="L 实验，仅用于已核验布局的本机内盘")
     参数 = 解析器.parse_args()
-    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios)
+    构建(参数.output, 参数.daily_vbios, 参数.first_boot, 参数.metal_vbios, 参数.rescue_l)
