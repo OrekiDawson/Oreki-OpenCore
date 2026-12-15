@@ -1,0 +1,54 @@
+"""L 在 K 的硬件基线上只调整运行时映射和救援选择。"""
+import copy
+import plistlib
+import struct
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+import 生成图形引导 as picker
+from 生成NRed单变量测试EFI import 苹果, 根目录
+
+
+class RescueL(unittest.TestCase):
+    def test_l_delta(self):
+        part = uuid.UUID(int=1)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(picker, '运行工具') as tool:
+            tool.return_value.returncode = 0
+            path = Path(tmp) / 'config.plist'
+            for variant in ('DEBUG', 'RELEASE'):
+                with self.subTest(variant=variant):
+                    base = plistlib.loads((根目录 / 'Profiles' / f'{variant}.sanitized.plist').read_bytes())
+                    args = base['NVRAM']['Add'][苹果]
+                    args['boot-args'] = (args['boot-args'] + ' -NRedOff').strip()
+                    base['Misc']['Boot'].update(ShowPicker=True, Timeout=0)
+                    picker.首启配置(path, variant, copy.deepcopy(base), 'K', b'fixture')
+                    control = plistlib.loads(path.read_bytes())
+                    picker.首启配置(path, variant, copy.deepcopy(base), 'L', b'fixture', part)
+                    result = plistlib.loads(path.read_bytes())
+                    options = result['NVRAM']['Add'].pop(picker.引导命名空间)
+                    self.assertEqual(set(options), {'OCBt0090', 'OCBtNext'})
+                    self.assertEqual(options['OCBtNext'], b'\x90\x00')
+                    data = options['OCBt0090']
+                    self.assertEqual(struct.unpack_from('<IH', data), (1, len(data) - 20))
+                    self.assertEqual(data[6:20].decode('utf-16le'), 'Ubuntu\0')
+                    self.assertEqual(uuid.UUID(bytes_le=data[44:60]), part)
+                    self.assertEqual(data[66:-4].decode('utf-16le').lower(), '\\efi\\ubuntu\\shimx64.efi\0')
+                    self.assertEqual(data[-4:], b'\x7f\xff\x04\x00')
+                    mmio = result['Booter']['MmioWhitelist']
+                    addresses = {row['Address'] for row in mmio if row['Enabled']}
+                    self.assertEqual(len(addresses), 12)
+                    self.assertFalse(any(0xF0000000 <= addr < 0xF8000000 for addr in addresses))
+                    control['Booter']['MmioWhitelist'] = mmio
+                    control['Booter']['Quirks']['DevirtualiseMmio'] = True
+                    control['Misc']['Boot']['Timeout'] = 5
+                    self.assertEqual(result, control)
+                    for group, key, bad in [('NVRAM', 'WriteFlash', True), ('UEFI', 'Quirks', {'RequestBootVarRouting': False})]:
+                        cfg = copy.deepcopy(base)
+                        cfg[group][key] = bad
+                        with self.assertRaises(SystemExit):
+                            picker.救援配置(cfg, part)
+                    with self.assertRaises(SystemExit):
+                        picker.救援配置(base, uuid.UUID(int=0))
