@@ -142,3 +142,6 @@ V5.43：异机备份固定使用 ~/Downloads/Oreki-OpenCore/，允许位于下�
 ## 跨平台快捷键与 VNC 输入（V5.44）
 
 2026-12-17 V5.44 跨平台快捷键与远程输入：用户报告 VNC 操作时感觉缺少多个按键，具体按键及根因待实测。列入 v0.8.0 日用验收，允许提前修复阻碍远程开发的问题，不抢占 #41 P0。先在 Deepin 笔记本 TigerVNC 与 macOS 屏幕共享之间逐项测试 Ctrl、Alt、Win/Super、Command、Option、Shift、Fn/F1–F12、Home/End、Insert/Delete、方向键及组合键，区分客户端桌面截获、VNC 传输、服务端映射与应用行为；比较本地键盘与远程输入，检查按下/释放及修饰键卡住，优先客户端抓取键盘及正确映射，不假定所有硬件键可经 VNC 传输。优先 Karabiner-Elements、AltTab、macOS 原生贴靠，必要时 Rectangle/Hammerspoon，使用兼容 Intel Sequoia 的稳定版；按应用适配 Windows/Linux 常用复制粘贴、查找、标签页、窗口切换/关闭/贴靠、截图、Finder、锁屏、文本导航及输入法快捷键，不全局粗暴交换 Ctrl/Command。终端保留 UNIX 控制键，IDE 集成终端、VNC 和 VMware Fusion 避免重复映射；分别验证本地、远程及未来来宾输入。备份配置，提供启停及恢复方式，必要系统授权由用户确认，不关闭 SIP、不修改 EFI/BIOS/网络或中断现有会话；保留 SSH 救援。实际验证 Finder、浏览器、微信、QQ、VS Code、终端、Codex，记录未传输或不支持的键及原因，不伪造通过。
+
+
+V5.45 本轮临时范围与停止条件（用户明确授权）：仅处理 macOS 键盘快捷键适应及 Deepin/TigerVNC 远程缺键、映射错误、组合键冲突，执行 V5.44 对应安装配置和实测。暂停 #41、#36、VS Code 性能、Apple ID、Fusion、EFI 实验、备份整理及其他开发；仅允许为本专项必要的操作。完成验收后保存配置、恢复方法、实际结果、原 Goal 与累计计时，立即停止本轮工作，等待用户下一次明确指令；若存在无法解决的阻碍，记录证据并停手，不无限重试。此临时停止条件优先于持续开发及禁止主动结束 turn 的规则，不改变长期路线图、模型门禁或原 Goal，不擅自启动下一任务。
