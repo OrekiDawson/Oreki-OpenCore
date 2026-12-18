@@ -35,9 +35,14 @@ Agent 必须主动发现 P0/P1/P2，并根据 Oreki-Desktop 实机证据自主�
 
 ## 研究资料入口
 
-- [黑果小兵：Hackintosh 黑苹果长期维护机型整理清单](https://blog.daliansky.net/Hackintosh-long-term-maintenance-model-checklist.html) 是中文社区机型 EFI、驱动适配和维护动态的重要发现入口。
-- 可按研究需要利用远景论坛、中文开发者博客、国内技术社区和 Bilibili 实机分享。它们用于扩展发现面，不是固定巡检清单；结论须追溯上游源码、Release、Issue，并核对硬件、系统版本和实测条件。
-- DeepSeek 等 Agent 可发挥中文互联网检索优势，但研究方向由 Agent 自主选择，不绑定特定 Provider 或模型。
+研究范围覆盖中外互联网与多语言资料，按问题自主组合官方一手资料、国际社区、中文社区、其他语言开发者资源和多媒体实测，不局限于单一地域、语言或搜索引擎。
+
+- 官方与上游：Apple 开发者资料、OpenCore 官方文档、Dortania 指南、GitHub/GitLab 源码、Release、Issue、PR、提交记录和维护者公告。
+- 国际社区：InsanelyMac、tonymacx86、Reddit、Stack Exchange、开发者论坛、邮件列表和技术博客。
+- 中文社区：[黑果小兵长期维护机型整理清单](https://blog.daliansky.net/Hackintosh-long-term-maintenance-model-checklist.html)、[黑果小兵博客](https://blog.daliansky.net/)、[远景论坛](https://bbs.pcbeta.com/)、国内开发者博客和 Bilibili 实机分享。
+- 其他语言与多媒体：按需检索日文、韩文、俄文等资料，以及视频、演讲和硬件实测报告。
+
+来源清单用于扩展发现面，不是逐站巡检工单。主动寻找反例、失败案例和替代解释；核对作者、日期、硬件、系统与驱动版本、测试条件，优先追溯原始上游。关键结论尽可能跨语言、跨地域、跨来源类型交叉验证，最终以本机实测为准。DeepSeek 等 Agent 可发挥中文检索优势，其他 Agent 可发挥多语言检索能力，研究方向由 Agent 自主决定。
 
 ## 历史技术决策与证据
 
