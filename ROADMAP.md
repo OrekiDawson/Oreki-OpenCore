@@ -52,3 +52,8 @@ v0.8.0：远程桌面必须通过锁屏、解锁、重连、持续画面刷新�
 ## P0：Oreki-Laptop 与 Oreki-Desktop 持续在线保障
 
 Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授权的持续任务期间尽可能保持开机、联网、SSH 可访问和后台任务连续运行。Ubuntu 分别检查 systemd-logind、合盖策略、systemd sleep、NetworkManager、SSH/DSH；macOS 分别检查 pmset、caffeinate、合盖睡眠、ACPI LID、OpenCore、SSH/网络。屏幕关闭、无人操作和合盖必须分开验收。caffeinate 不保证阻止合盖睡眠。持续在线不得牺牲散热、温控、风扇、电池和硬件保护；不满足安全条件时保持开盖或允许安全睡眠。断连恢复后先查询任务状态，避免重复执行。两台设备分别记录测试证据，不得互相推定通过。
+
+
+## 任务书版本号规则
+
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.1。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
