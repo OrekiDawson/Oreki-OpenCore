@@ -33,6 +33,12 @@ Agent 必须主动发现 P0/P1/P2，并根据 Oreki-Desktop 实机证据自主�
 | v0.9.0 | 发布候选 | **暂停，不属于当前目标** |
 | v1.0.0 | Fusion 双来宾稳定版 | **暂停，不属于当前目标** |
 
+## 研究资料入口
+
+- [黑果小兵：Hackintosh 黑苹果长期维护机型整理清单](https://blog.daliansky.net/Hackintosh-long-term-maintenance-model-checklist.html) 是中文社区机型 EFI、驱动适配和维护动态的重要发现入口。
+- 可按研究需要利用远景论坛、中文开发者博客、国内技术社区和 Bilibili 实机分享。它们用于扩展发现面，不是固定巡检清单；结论须追溯上游源码、Release、Issue，并核对硬件、系统版本和实测条件。
+- DeepSeek 等 Agent 可发挥中文互联网检索优势，但研究方向由 Agent 自主选择，不绑定特定 Provider 或模型。
+
 ## 历史技术决策与证据
 
 - 过去曾研究 VMware Fusion、Windows/Linux 来宾系统、GNU/Apple SDK 工具链、远程桌面和跨平台开发。用户已明确当前不开展这些工作；保留历史记录，不作为执行指令。
