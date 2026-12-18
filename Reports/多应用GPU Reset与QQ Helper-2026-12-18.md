@@ -18,21 +18,34 @@
   - `QQ.app` 7.0.5（bundle `com.tencent.qq`，包含 QQNT/Chromium 风格 Framework 与 QQ Helper）
   - `Safari.app` 27.2
 - 18:15:40–18:16 期间关闭新应用：QQ/Safari 退出；WeChat 通过 AppleScript 退出返回“用户已取消”，但进程随后消失。循环随之停止。
-- 当前 `gpuRestart` 枚举为 20（枚举轮转后）：Codex (Aperitif) 8、QQ Helper 5、Microsoft Edge H 2、WindowServer 1、iconservicesagent 1、字段缺失 3。`Kernel-*.panic` 11、`shutdownStall` 12，未新增 panic。
+- 18:18 时点的 `gpuRestart` 枚举为 20（枚举轮转后）：Codex (Aperitif) 8、QQ Helper 5、Microsoft Edge H 2、WindowServer 1、iconservicesagent 1、字段缺失 3。`Kernel-*.panic` 11、`shutdownStall` 12，未新增 panic。
 - 三份 QQ GPU Reset 报告和对应最早报告已保存：
   - Mac：`/Users/oreki/Backups/Oreki-Desktop/qq-gpu-reset-20261218-1815/`
   - Oreki-Laptop：`/home/oreki/dsh-backups/` 下对应副本。
 
+## 单应用隔离与 `--disable-gpu` 对照（18:21–18:26）
+
+- 关闭 WeChat/Safari/QQ 后，ChatGPT 与 Edge 保持运行；18:21:54 仅启动 QQ，18:22:04 即生成 `Kernel_2026-12-18-182204_Oreki-Desktop.gpuRestart`（QQ Helper，Signature 1）。检测到新报告后立即退出 QQ，没有形成多次循环；18:22:29 复查无 QQ 进程。**QQ 单应用即可触发，不需要 WeChat/Safari 同开。**
+- 18:22:51 使用 `open -a "/Applications/QQ.app" --args --disable-gpu` 重启 QQ：
+  - QQ 主进程参数含 `--disable-gpu`；
+  - QQ Helper GPU 进程参数含 `--use-gl=disabled`；
+  - Renderer 参数含 `--disable-gpu-compositing`；
+- 从 18:22:51 到 18:25:55（约 180 秒）没有新的 GPU Reset；QQ 一直运行。18:26:24 正常退出 QQ，恢复 ChatGPT/Edge 运行、QQ/WeChat/Safari 关闭的状态；没有新 Kernel panic。
+- 当前 0.8.10 启动 gpuRestart 枚举 20：Codex 7、QQ Helper 6、Edge 2、字段缺失 3、WindowServer 1、iconservicesagent 1；Kernel panic 11、shutdownStall 12。18:22 新报告后旧 Codex 报告被轮转。
+- 该结果支持“**QQ 应用级硬件加速关闭**可缓解 Metal 路径触发”的假设，但只覆盖一个 180 秒窗口，还不是驱动层修复；常规双击 QQ 不携带该参数，需要设计可恢复的启动方式后再做 30 分钟验证。
+
 ## 社区与替代线索
 
 - 中文社区文章 [“Vega 8 加速后 QQ 让整台机器死机”](https://mp.weixin.qq.com/s?__biz=MzU2MTU5ODI3MQ==&mid=2247490460&idx=2&sn=e5de51cc282cef55c185bcdb18c37da0) 描述 QQ 登录/图片路径触发 Metal/Hard Freeze，并建议在保留驱动的情况下关闭 Electron/应用级硬件加速；这是社区经验，尚未在本机验证。
+- 中文社区帖 [MacOS QQNT 疯狂闪退讨论](https://machbbs.com/v2ex/767163) 与 [NGA 讨论](https://ngabbs.com/read.php?tid=39522401) 提到给 QQ/Electron 添加 `--disable-gpu` 可绕过图形加速问题；与本次 `--disable-gpu` 对照一致，但社区结论仍需长期验证。
 - 中文社区 [AMDHelper v0.2](http://imacos.top/2024/09/03/amdhelper-v0-2/) 的检索摘要称可缓解 Chrome/QQ 等硬件加速应用引起的卡死、卡顿、花屏，并称需等待 NootedRed 修复；本页正文本次抓取失败，属未独立核实的旧资料。
 - 国际社区 [InsanelyMac: howto avoid opengl crash and speed up chrome & ms edge browsers](https://www.insanelymac.com/forum/topic/358160-howto-avoid-opengl-crash-and-speed-up-chrome-ms-edge-browsers/) 提供 BFixup 等 Lilu 插件，通过降级 OpenGL 版本缓解 Chrome/Edge 崩溃；帖子较旧（2023，Big Sur/Ventura），面向 OpenGL 而非 QQNT 当前 Metal 路径。**未安装 BFixup、AMDHelper 或任何第三方补丁。**
 - 本地 NootedRed 官方 Issue #235 仍将 compute/GFXOFF 等路径列为 Sonoma+ 挂起问题；本次 QQ Helper 日志的重复重置与既有 GPU Reset 模式一致，仍需单独的 QQ 触发实验隔离。
 
 ## 下一步
 
-1. 在 0.8.10 上做单应用隔离：只启动 QQ、不启动其他新应用，观察是否复现；避免在触发循环中反复重启应用。
-2. 查找并验证 QQ 自身的硬件加速开关（应用设置或启动参数），做“加速开/关”对照；同时检查 WeChat/Safari 是否只是共同负载或存在独立触发。
-3. 不将社区 BFixup/AMDHelper/非官方 NootedRed-dev 直接部署；若测试，需先审计源码、确认 macOS 15.8.3 适用性、完整 EFI 备份与回滚。
-4. #41 继续保持未通过；记录 0.9.0 登录自动恢复、0.8.10/QQ Helper、历史 Codex/Edge 多类事件。
+1. 为 QQ 设计可逆、可持续的启动方式（脚本/包装启动器），使其始终带 `--disable-gpu`，并明确告知用户普通双击的可能触发；随后做 30 分钟和图片/聊天等实际操作验证，不能仅凭 180 秒宣告解决。
+2. 检查 QQ 自身是否有持久化硬件加速开关；若没有，比较包装启动器与系统级替代方案的侵入性，优先采用用户可撤销的方案。
+3. 对 WeChat/Safari 做最少化对照，确认它们是否也有独立触发；不再制造 Reset 风暴。
+4. 不将社区 BFixup/AMDHelper/非官方 NootedRed-dev 直接部署；若测试，需先审计源码、确认 macOS 15.8.3 适用性、完整 EFI 备份与回滚。
+5. #41 继续保持未通过；当前证据：0.9.0 登录自动恢复 Codex Reset、0.8.10 QQ Helper 单应用/多应用 Reset、历史多类应用事件。
