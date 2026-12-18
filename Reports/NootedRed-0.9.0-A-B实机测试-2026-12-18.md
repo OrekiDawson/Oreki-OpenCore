@@ -63,6 +63,7 @@
 - 与 0.9.0 第三次启动在 loginwindow 恢复后约 25 秒触发 Codex Reset 相比，本轮 0.8.10 在相同登录恢复条件下暂未复现；但仅一个启动、一段短观察，且 0.8.10 历史启动也有多次 Reset，不能据此判定已修复。
 - 为 #36 测试，17:58 退出 ChatGPT、18:02:13 重开；至 18:07:12 仍无新 GPU Reset（gpuRestart 20），0.8.10 当前 boot 17:41:46 已运行约 25 分钟。期间 Edge 持续运行；#41 仍未通过，需继续 30 分钟/五应用验收。
 - 18:13:25 在同一 0.8.10 启动上新开 WeChat 4.2.1、QQ 7.0.5（QQNT）和 Safari 27.2；18:14:52、18:15:14、18:15:57 连续出现 QQ Helper GPU Reset（Signature 1、Channel 19 GFX），内核日志数秒级重复 GPURestart。关闭新开应用后循环停止。0.8.10 基线因此也不成立；详见 [多应用 GPU Reset 与 QQ Helper](多应用GPU%20Reset与QQ%20Helper-2026-12-18.md)。
+- 18:21:54 仅启动 QQ（ChatGPT/Edge 仍运行），18:22:04 即出现 QQ Helper Reset，检测后立即退出；18:22:51 用 `open -a "/Applications/QQ.app" --args --disable-gpu` 启动，主进程/GPU helper 参数生效，180 秒内无新 Reset。18:26:24 退出 QQ；当前 ChatGPT/Edge 运行。说明 QQ 单应用足以触发，关闭 GPU 加速参数是初步缓解，不是驱动修复或完整验收。
 
 ## 结论与限制
 
