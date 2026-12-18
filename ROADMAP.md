@@ -62,6 +62,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - Oreki-Desktop：OpenCore 1.0.8 DEBUG、SMBIOS Macmini8,1、boot-args `-v keepsyms=1 debug=0x100 -NRedDPDelay`、12 个 kext、3 个 ACPI 已只读核对；EFI 备份与 115 个文件内容比对通过。当前启动未重启，但 2026-12-16 18:42 显示管道超时、WindowServer 看门狗和 GUI 注销使 #41 继续未通过；#36 未验证；`Sleep Count=0`。pmset 当前 `sleep=0`、`displaysleep=0`；SSH Remote Login 为 On；实际无 LID/合盖硬件。
 - 已定位/未启用：Intel AX200（8086:2723）与 Intel Bluetooth HCI（8087:0029）已枚举；OpenCore Kernel.Add 中 itlwm、IntelBluetoothFirmware/IntelBTPatcher/BlueToolFixup、AppleALC 均 Enabled=false，当前无 Wi-Fi 接口、蓝牙 Off、无音频设备；启用需授权、EFI 修改与重启验证，当前未改。USB 独立键鼠仍需物理确认。Ethernet 仅 100baseTX、SMC 温度不可读、XCPM mode=0/C-state 0.00% 待解读、WowType 输入源选中/候选验收未完成。
 - 新增 #41 失败证据：2026-12-18 15:37:56 当前启动内出现 GPU Reset（应用为 ChatGPT 的 Codex Aperitif，频道 19 GFX）；当前启动未整机重启不代表稳定。Kernel panic 10 个已分类（7 logd、2 WindowServer、1 watchdogd），gpuRestart 20 个，WindowServer spin 10 个、shutdownStall 9 个。
+- gpuRestart 触发应用统计：Codex (Aperitif) 8、Microsoft Edge H 4、QQ Helper 2、Code Helper 1、WindowServer 1、iconservicesagent 1、字段缺失 3（共 20）。该分布用于 #41 关联分析，不能据此直接认定单因根因。
 - 新证据：CoreGraphics 确认当前有 1 个在线主显示器，1920×1080、active=1、asleep=0；`system_profiler` 仍只列出 GPU。`powermetrics --samplers smc` 返回 `unable to get smc values`，`pmset -g therm` 无 thermal warning。
 - 当前综合报告见[黑苹果稳定化验收-2026-12-18](Reports/黑苹果稳定化验收-2026-12-18.md)，持续在线专项证据见[双设备持续在线验收](Reports/双设备持续在线验收.md)。
 
@@ -75,4 +76,4 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.7。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.8。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
