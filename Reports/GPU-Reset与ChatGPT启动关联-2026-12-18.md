@@ -15,10 +15,10 @@
 
 - 15:37 的首次事件与 WowType 安装/验证同分钟，并非单一变量；但 16:30–16:32 这次受控退出/重开中，主动 GUI 启动操作为 ChatGPT，退出期间无 Reset，重开后约 13 秒 Reset。两次启动后均出现 Reset，说明这是当前可重复触发的应用侧条件；仍不能单独证明 NootedRed/AMD 驱动内部的具体故障点。
 - 已通过 AppleScript 优雅退出并重新打开 ChatGPT；ChatGPT 对话数据由应用持久化，但如有当时未发送的输入可能受影响，用户可重新打开应用核对。没有删除任何用户数据，未修改 EFI/BIOS，未重启整机。
-- 上游复核：NootedRed 官方仓库已归档，最新 release 仍为 v0.8.10；[issue #235](https://github.com/ChefKissInc/NootedRed/issues/235) 仍开放，讨论 Sonoma+ compute/GFXOFF 路径；维护者提供的 0.9.0 测试构建尚未在本机验证，未下载或部署。
+- 上游复核：GitHub 镜像已归档，项目已迁移到 `git.chefkiss.dev/AppleHax/NootedRed` 并持续开发；forge HEAD `1fe66266`（2026-11-21）比 v0.8.10 多 151 个提交。已下载并核验官方 CI artifact 0.9.0（2026-10-10，`9ff85a66`）：x86_64、未签名（当前 0.8.10 也未签名），包含 compute/GFXOFF 修复线索 `a9ac3fd`；尚未部署。详见 [NootedRed 0.9.0 官方 CI 构建审计](NootedRed-0.9.0官方CI构建审计-2026-12-18.md)。
 
 ## 下一步建议
 
 1. 该受控触发点可用于后续 A/B 验证；在此之前避免无必要的 ChatGPT 反复重启，以减少人为触发 GPU Reset。
-2. 若要验证 NootedRed 上游试验版本，先按任务书完成 EFI 备份、PR/CI、写后回读和回滚路径，再考虑单次自主重启；当前未下载、未部署。
+2. 已取得 NootedRed 0.9.0 项目 CI artifact（未部署）；验证前先确认当前可启动 EFI 备份、PR/CI、写后回读和救援/回滚路径，再考虑单次受控重启并观察 ChatGPT 启动触发点。
 3. 建议 ChatGPT 在任务书/验收报告中引用受控重启关联，并保持 #41 为未通过；同时核对是否需要在任务书中记录本次 ChatGPT 退出/重开操作。
