@@ -66,6 +66,7 @@
 - 18:21:54 仅启动 QQ（ChatGPT/Edge 仍运行），18:22:04 即出现 QQ Helper Reset，检测后立即退出；18:22:51 用 `open -a "/Applications/QQ.app" --args --disable-gpu` 启动，主进程/GPU helper 参数生效，180 秒内无新 Reset。18:26:24 退出 QQ；当前 ChatGPT/Edge 运行。说明 QQ 单应用足以触发，关闭 GPU 加速参数是初步缓解，不是驱动修复或完整验收。
 - 已创建 `~/Applications/QQ-NoGPU.app`（AppleScript 启动器）及桌面符号链接，18:30:22 通过它启动 QQ；命令行含 `--disable-gpu`，到 18:31:59 无新 GPU Reset，QQ 保持运行。普通 QQ.app 未改；仍需 30 分钟与实际交互验收。
 - 18:35:35 启动 WeChat、18:36:35 启动 Safari，与 QQ-NoGPU/ChatGPT/Edge 形成五应用组合；至 18:43:15 无新 GPU Reset（QQ 约 13 分钟、WeChat/Safari 约 7 分钟）。仍不足 30 分钟，未做实际交互，#41 未通过。
+- 五应用继续运行至 19:07:37；QQ-NoGPU 约 37 分钟、WeChat/Safari 均超过 30 分钟，无新 GPU Reset。期间屏幕锁定、TigerVNC 观看持有 UserIsActive；无实际 UI 交互，不能替代驱动层验收，#41 未通过。
 
 ## 结论与限制
 
