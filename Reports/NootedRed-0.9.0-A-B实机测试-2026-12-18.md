@@ -32,10 +32,18 @@
 - 退出并重开：17:04:20 优雅退出；17:04:25 重开（PID 1106）；到 17:05:55（90 秒）未产生新的 GPU Reset。
 - 截至 17:06:26/17:07 的检查，最新 GPU Reset 仍是旧启动的 16:32:01；没有新的 `gpuRestart` 报告。对照：0.8.10 下两次 ChatGPT 启动均在 13–20 秒内触发 GPU Reset。
 
+## 后续：干净重启与第二次 0.9.0 启动（17:14–17:20）
+
+- 17:14:11：ChatGPT 已优雅退出，Edge 尝试退出但主进程仍在；随后执行 `sudo shutdown -r now`。
+- 17:15:04：第二次 0.9.0 启动成功；SSH 约 17:16 恢复。`last reboot` 显示 17:14 关机、17:15 重启。`Kernel-*.panic` 仍为 11 个，未新增 panic；新增一个 `shutdown_stall_2026-12-18-171421_Oreki-Desktop.shutdownStall`（shutdownStall 报告数 9 → 10）。
+- 旧 0.8.10 启动的 watchdogd 关机 panic 未在这次更干净的重启中复现；但旧事件发生时 ChatGPT 正运行，测试条件不完全一致，不能据此认定根因或修复。
+- 第二次启动加载的仍是 NootedRed 0.9.0；OpenCore 日志 `opencore-2026-12-18-091456.txt`（UTC 时间）显示预链接注入成功。
+- 第二次启动后 Edge 于 17:17:01 自动恢复，ChatGPT 于 17:18:30 启动；截至 17:20:00（90 秒）无新 GPU Reset，`gpuRestart` 总数仍为 20。可见 0.9.0 在两个启动、三次 ChatGPT 启动及 Edge 运行下未复现原来的 Channel 19 GFX 触发。
+
 ## 结论与限制
 
-- 初始 A/B 结果为**正向**：0.9.0 启动成功，两次 ChatGPT 启动/重开后均未复现 Channel 19 GFX Reset，显示枚举也正常。此结果支持继续验证 NootedRed 0.9.0。
-- **#41 仍未通过**：仅覆盖系统启动后 5–6 分钟内的两次 ChatGPT 启动，未覆盖 30 分钟、多应用真实交互、物理屏验证、微信/Edge/QQ/Safari、长时负载或睡眠/唤醒；候选还是 CI artifact，不是正式 release。
-- 尚未测试 0.9.0 下的正常关机/重启；旧 0.8.10 启动的 shutdown watchdogd panic 说明关机路径仍需单独排查。
-- 未执行回滚；回滚 kext、脚本、完整 EFI 备份均保留。测试只使用一次整机重启；ChatGPT 的退出/重开是应用级测试。
-- 建议 ChatGPT 在任务书/验收摘要中记录：NootedRed 0.9.0 初始 A/B 正向，但 #41 未通过；旧 0.8.10 启动在关机时出现 watchdogd panic；需继续多应用和长时间验收。
+- 初始及后续 A/B 结果为**正向**：0.9.0 两次启动成功，三次 ChatGPT 启动/重开及 Edge 运行均未复现 Channel 19 GFX Reset，显示枚举也正常。此结果支持继续验证 NootedRed 0.9.0。
+- **#41 仍未通过**：尚未覆盖 30 分钟、多应用真实交互、物理屏验证、微信/QQ/Safari、长时负载或睡眠/唤醒；候选还是 CI artifact，不是正式 release。
+- 已测试一次 0.9.0 干净重启：成功，无新 Kernel panic，但出现 shutdown_stall 报告；旧 0.8.10 启动的 watchdogd 关机 panic 未在 ChatGPT 已退出的该次重启中复现，仍缺少相同应用条件下的对照。
+- 未执行回滚；回滚 kext、脚本、完整 EFI 备份均保留。两个 0.9.0 启动和三次 ChatGPT 启动中，整机重启两次（分别用于首次启用和干净重启验证）；应用退出/重开属于应用级测试。
+- 建议 ChatGPT 在任务书/验收摘要中记录：NootedRed 0.9.0 初始 A/B 正向但 #41 未通过；0.9.0 下一次干净重启无新 panic、存在 shutdown_stall；旧 0.8.10 启动在关机时出现 watchdogd panic；需继续多应用和长时间验收。
