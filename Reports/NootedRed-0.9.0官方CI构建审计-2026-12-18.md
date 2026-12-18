@@ -2,6 +2,8 @@
 
 对象：Oreki-Desktop 当前加载 NootedRed 0.8.10（O 候选，EFI 备份位于私有目录）。本报告只做上游和候选构建审计，未修改 EFI、BIOS、SMBIOS 或安全机制，未部署，未重启。
 
+> 后续更新：2026-12-18 16:56 已按用户现场授权完成部署和 A/B 测试，初始结果正向但 #41 仍未通过；实际部署、回滚和限制见 [NootedRed 0.9.0 A/B 实机测试](NootedRed-0.9.0-A-B实机测试-2026-12-18.md)。本文件其余内容保留为部署前审计事实。
+
 ## 上游现状
 
 - GitHub 镜像 `ChefKissInc/NootedRed` 已归档；仓库描述指向正在开发的 `git.chefkiss.dev/AppleHax/NootedRed`。
