@@ -77,3 +77,8 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 ## 任务书版本号规则
 
 任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.8。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+
+
+## 任务书维护权（控制文档边界）
+
+正式任务书 `任务书.md`（含 Goal Prompt 和 SemVer）仅由 ChatGPT 直接维护 GitHub。Agent 可自主维护仓库其他获准文件，但不得编辑、替换或另建任务书，不得自行改写 Goal 或任务书版本。需要调整时，Agent 在 Report/PR 描述中提交建议和证据，由 ChatGPT 更新正式任务书。路线图只记录阶段与进度，不构成任务授权；发生冲突时以任务书为准。
