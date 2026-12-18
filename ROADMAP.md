@@ -60,7 +60,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - Oreki-Laptop 的 01:39:42 `systemd-logind` 日志确认接电合盖触发 `Suspending...`，15:18:31 开盖恢复；DSH 进程未退出但任务未持续运行。该证据将“合盖休眠”与“进程存活/端口监听”区分开。
 - 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖，电池保持 suspend，docked 忽略；日志确认 `Config file reloaded.`。实际物理接电合盖复测尚未完成，不标记通过。备份与恢复脚本：`/home/oreki/dsh-backups/oreki-laptop-lid-ac-fix-20261218-152932`。
 - Oreki-Desktop：OpenCore 1.0.8 DEBUG、SMBIOS Macmini8,1、boot-args `-v keepsyms=1 debug=0x100 -NRedDPDelay`、12 个 kext、3 个 ACPI 已只读核对；EFI 备份与 115 个文件内容比对通过。当前启动未重启，但 2026-12-16 18:42 显示管道超时、WindowServer 看门狗和 GUI 注销使 #41 继续未通过；#36 未验证；`Sleep Count=0`。pmset 当前 `sleep=0`、`displaysleep=0`；SSH Remote Login 为 On；实际无 LID/合盖硬件。
-- 待查/未通过：Ethernet en0 仅协商 100baseTX；Wi-Fi 未枚举；蓝牙 State=Off；系统报告未列出音频设备和独立 USB 键鼠；SMC 温度读数不可得；XCPM mode=0、C-state 样本 0.00% 待结合 AMD 平台解读；WowType 输入源已写入启用列表但实际选中/候选验收未完成。
+- 已定位/未启用：Intel AX200（8086:2723）与 Intel Bluetooth HCI（8087:0029）已枚举；OpenCore Kernel.Add 中 itlwm、IntelBluetoothFirmware/IntelBTPatcher/BlueToolFixup、AppleALC 均 Enabled=false，当前无 Wi-Fi 接口、蓝牙 Off、无音频设备；启用需授权、EFI 修改与重启验证，当前未改。USB 独立键鼠仍需物理确认。Ethernet 仅 100baseTX、SMC 温度不可读、XCPM mode=0/C-state 0.00% 待解读、WowType 输入源选中/候选验收未完成。
 - 新证据：CoreGraphics 确认当前有 1 个在线主显示器，1920×1080、active=1、asleep=0；`system_profiler` 仍只列出 GPU。`powermetrics --samplers smc` 返回 `unable to get smc values`，`pmset -g therm` 无 thermal warning。
 - 当前综合报告见[黑苹果稳定化验收-2026-12-18](Reports/黑苹果稳定化验收-2026-12-18.md)，持续在线专项证据见[双设备持续在线验收](Reports/双设备持续在线验收.md)。
 
@@ -68,10 +68,10 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 
 1. Oreki-Laptop 已于 15:32 完成 11 秒接电合盖短时复测且未触发 suspend；继续在散热安全且可恢复时做长时间、带负载的接电合盖、关屏、SSH（如启用）与后台任务推进实测；同时建立“进程存活、服务可达、任务实际推进”的三层检查，避免把 PID/端口当作在线。
 2. 与用户明确授权后，配置 Oreki-Laptop 受信任局域网 OpenSSH（非 root、公钥认证、必要边界）；核对 DSH 是否由用户级 systemd 服务托管及会话退出/休眠恢复行为，不重复派发任务。
-3. 继续完善 macOS 启动/重启/睡眠/唤醒/panic-full 时间线和 #41/#36 证据；在证据充分前不做大型 EFI 重构；检查 Wi-Fi/蓝牙/音频/USB、网络协商、CPU/GPU 温度读取（SMC 当前不可用）及 XCPM/C-state 平台预期。
+3. 继续完善 macOS 启动/重启/睡眠/唤醒/panic-full 时间线和 #41/#36 证据；在证据充分前不做大型 EFI 重构；Wi-Fi/蓝牙/音频驱动启用须先获得用户授权、备份 EFI 并受控重启验证；检查 USB 键鼠物理连接、Ethernet 100baseTX、CPU/GPU 温度读取（SMC 当前不可用）及 XCPM/C-state 平台预期。
 4. 完成 P1 日常体验：WowType 0.7.18 已安装并通过官方校验与引擎自检；继续验证输入源选择、候选窗、快捷键和中文上屏，保留 Apple SCIM/WeType 数据，检查字体与桌面；继续微信/Edge 显示兼容性、网络性能和系统更新/备份验证。
 5. 继续更新任务书、AGENTS、长期规则、ROADMAP 与报告并提交 PR；持续跟踪 PR #54 和 Ubuntu/Windows/macOS CI。GitHub 认证不可用时保留本地提交/Patch 并如实记录。
 
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.5。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.6。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
