@@ -8,6 +8,8 @@
 
 ## 目前做到哪里了
 
+2026-12-18 的当前黑苹果稳定化、重启溯源与双设备持续在线证据见 [黑苹果稳定化验收](Reports/黑苹果稳定化验收-2026-12-18.md) 和 [双设备持续在线验收](Reports/双设备持续在线验收.md)；其中未通过、未验证和待人工验收项不得视为已修复。
+
 [v0.4.0-pre.1 · L 版启动恢复](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.4.0-pre.1) 为预览版。[实测报告](Reports/启动恢复-L.md)记录了 BIOS 2803 开启 D.O.C.P.、DDR4-3200 与 UMA 2 GB 后，从内盘进入 macOS 的过程。L 的五秒菜单默认 Ubuntu，进入 macOS 需要选择 MacintoshHD。五应用稳定性待验收。
 
 [v0.3.0](https://github.com/OrekiDawson/Oreki-OpenCore/releases/tag/v0.3.0) 的 K 版已通过[内盘启动和图形验收](Reports/Vega7-K.md#正式路径启动验收)。12 月 15 日 12:30，主板自动从内盘加载 EFI/OC 中的 K。窗口最小化和恢复在使用缩放效果后已流畅。**[P0 #41](Reports/P0-41.md) 尚未解决。** 微信与 Edge 出现花屏，系统发生 GPU 重置及 WindowServer 超时引发的异常重启。请保留救援环境，K 版不适合日常使用。
@@ -89,4 +91,3 @@ EFI 针对上述实机配置，不保证其他设备兼容。部署前必须备�
 本项目与 Apple 无官方关联。各上游组件遵循其各自的许可协议。
 
 维护者 [Oreki](https://github.com/OrekiDawson)
-
