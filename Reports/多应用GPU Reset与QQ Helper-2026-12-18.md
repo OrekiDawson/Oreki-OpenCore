@@ -34,6 +34,18 @@
 - 当前 0.8.10 启动 gpuRestart 枚举 20：Codex 7、QQ Helper 6、Edge 2、字段缺失 3、WindowServer 1、iconservicesagent 1；Kernel panic 11、shutdownStall 12。18:22 新报告后旧 Codex 报告被轮转。
 - 该结果支持“**QQ 应用级硬件加速关闭**可缓解 Metal 路径触发”的假设，但只覆盖一个 180 秒窗口，还不是驱动层修复；常规双击 QQ 不携带该参数，需要设计可恢复的启动方式后再做 30 分钟验证。
 
+## 持久启动器与当前状态（18:30–18:32）
+
+- 已创建用户级 AppleScript 启动器 `~/Applications/QQ-NoGPU.app`，其唯一动作是执行：
+
+```sh
+/usr/bin/open -a "/Applications/QQ.app" --args --disable-gpu
+```
+
+- 同时在桌面创建符号链接 `~/Desktop/QQ-NoGPU.app` 供持续使用；未替换或修改原 `/Applications/QQ.app`，未安装任何第三方 kext/补丁。
+- 18:30:22 通过该启动器启动 QQ（PID 5289），命令行确认含 `--disable-gpu`；到 18:31:59 复查没有新的 GPU Reset（此前普通启动约 10–15 秒即触发）。当前 QQ 保持运行、ChatGPT/Edge 也运行；尚需 30 分钟、图片/聊天等实际交互验证。
+- 注意：如果先以普通方式打开 QQ，再点此启动器，macOS 可能只激活已有实例而不会补上参数；应使用该启动器从“QQ 未运行”状态启动。普通双击原始 QQ.app 仍可能触发 Reset。
+
 ## 社区与替代线索
 
 - 中文社区文章 [“Vega 8 加速后 QQ 让整台机器死机”](https://mp.weixin.qq.com/s?__biz=MzU2MTU5ODI3MQ==&mid=2247490460&idx=2&sn=e5de51cc282cef55c185bcdb18c37da0) 描述 QQ 登录/图片路径触发 Metal/Hard Freeze，并建议在保留驱动的情况下关闭 Electron/应用级硬件加速；这是社区经验，尚未在本机验证。
@@ -44,7 +56,7 @@
 
 ## 下一步
 
-1. 为 QQ 设计可逆、可持续的启动方式（脚本/包装启动器），使其始终带 `--disable-gpu`，并明确告知用户普通双击的可能触发；随后做 30 分钟和图片/聊天等实际操作验证，不能仅凭 180 秒宣告解决。
+1. 已创建 `QQ-NoGPU.app` 与桌面符号链接；持续验证该启动器 30 分钟及图片/聊天等实际操作（不能仅凭 180 秒/约 2 分钟宣告解决），观察极端应用负载与重启/登录后行为。
 2. 检查 QQ 自身是否有持久化硬件加速开关；若没有，比较包装启动器与系统级替代方案的侵入性，优先采用用户可撤销的方案。
 3. 对 WeChat/Safari 做最少化对照，确认它们是否也有独立触发；不再制造 Reset 风暴。
 4. 不将社区 BFixup/AMDHelper/非官方 NootedRed-dev 直接部署；若测试，需先审计源码、确认 macOS 15.8.3 适用性、完整 EFI 备份与回滚。
