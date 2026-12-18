@@ -62,10 +62,12 @@
 - 17:49:32 优雅退出 ChatGPT；17:49:37 手动重开（PID 1436）；截至 17:51:07（90 秒）没有新的 GPU Reset；`gpuRestart` 当前枚举仍为 20。
 - 与 0.9.0 第三次启动在 loginwindow 恢复后约 25 秒触发 Codex Reset 相比，本轮 0.8.10 在相同登录恢复条件下暂未复现；但仅一个启动、一段短观察，且 0.8.10 历史启动也有多次 Reset，不能据此判定已修复。
 - 为 #36 测试，17:58 退出 ChatGPT、18:02:13 重开；至 18:07:12 仍无新 GPU Reset（gpuRestart 20），0.8.10 当前 boot 17:41:46 已运行约 25 分钟。期间 Edge 持续运行；#41 仍未通过，需继续 30 分钟/五应用验收。
+- 18:13:25 在同一 0.8.10 启动上新开 WeChat 4.2.1、QQ 7.0.5（QQNT）和 Safari 27.2；18:14:52、18:15:14、18:15:57 连续出现 QQ Helper GPU Reset（Signature 1、Channel 19 GFX），内核日志数秒级重复 GPURestart。关闭新开应用后循环停止。0.8.10 基线因此也不成立；详见 [多应用 GPU Reset 与 QQ Helper](多应用GPU%20Reset与QQ%20Helper-2026-12-18.md)。
 
 ## 结论与限制
 
 - **0.9.0 没有解决 #41**：第三次启动、loginwindow 自动恢复 Codex 后仍出现 GPU Reset（Channel 15 GFX）。前两次启动的短暂正向观察不能作为修复证据。
+- **0.8.10 也没有通过多应用验证**：ChatGPT/Edge 运行约 31 分钟后，启动 WeChat/QQ/Safari 触发 QQ Helper 连续 Channel 19 GFX Reset；#41 不是 Codex 专属。当前没有已验证的修复版本。
 - **#41 仍未通过**：尚未覆盖 30 分钟、多应用真实交互、物理屏验证、微信/QQ/Safari、长时负载或睡眠/唤醒；候选还是 CI artifact，不是正式 release。
 - 两次 0.9.0 重启（17:14、17:25）均无新 Kernel panic，各新增一个 shutdown_stall；旧 0.8.10 启动 16:57 关机的 watchdogd panic 未在这两次复现，但测试条件和次数不同，不能据此宣告关机路径已修复。
 - 已在 17:41:46 验证磁盘回滚：实际加载 0.8.10。0.9.0 当前 EFI 完整备份与 CI artifact 保留；当前系统已回到 0.8.10，0.8.10 历史失败证据仍保留。
