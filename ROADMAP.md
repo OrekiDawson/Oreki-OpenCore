@@ -68,9 +68,9 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 1. Oreki-Laptop 已于 15:32 完成 11 秒接电合盖短时复测且未触发 suspend；继续在散热安全且可恢复时做长时间、带负载的接电合盖、关屏、SSH（如启用）与后台任务推进实测；同时建立“进程存活、服务可达、任务实际推进”的三层检查，避免把 PID/端口当作在线。
 2. 与用户明确授权后，配置 Oreki-Laptop 受信任局域网 OpenSSH（非 root、公钥认证、必要边界）；核对 DSH 是否由用户级 systemd 服务托管及会话退出/休眠恢复行为，不重复派发任务。
 3. 继续完善 macOS 启动/重启/睡眠/唤醒/panic-full 时间线和 #41/#36 证据；在证据充分前不做大型 EFI 重构；检查 Wi-Fi/蓝牙/音频/USB、网络协商和当前显示分辨率。
-4. 完成 P1 日常体验：核实并安装/验收 WowType、保留 Apple SCIM/WeType 数据，检查字体、桌面与中文输入；继续微信/Edge 显示兼容性、网络性能和系统更新/备份验证。
+4. 完成 P1 日常体验：WowType 0.7.18 已安装并通过官方校验与引擎自检；继续验证输入源选择、候选窗、快捷键和中文上屏，保留 Apple SCIM/WeType 数据，检查字体与桌面；继续微信/Edge 显示兼容性、网络性能和系统更新/备份验证。
 5. 继续更新任务书、AGENTS、长期规则、ROADMAP 与报告并提交 PR；持续跟踪 PR #54 和 Ubuntu/Windows/macOS CI。GitHub 认证不可用时保留本地提交/Patch 并如实记录。
 
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.3。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.4。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
