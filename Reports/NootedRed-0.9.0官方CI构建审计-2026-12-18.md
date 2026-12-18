@@ -2,7 +2,7 @@
 
 对象：Oreki-Desktop 当前加载 NootedRed 0.8.10（O 候选，EFI 备份位于私有目录）。本报告只做上游和候选构建审计，未修改 EFI、BIOS、SMBIOS 或安全机制，未部署，未重启。
 
-> 后续更新：2026-12-18 16:56 已按用户现场授权完成部署和 A/B 测试；17:28 在第三次启动后 loginwindow 自动恢复 ChatGPT/Edge 时出现新的 GPU Reset（Codex Aperitif，Signature 1，Channel 15 GFX），初始“两启动无 Reset”的观察不能成立；#41 仍未通过。磁盘 kext 已回滚为 0.8.10，当前运行内核仍为 0.9.0，等待下一轮重启验证。详见 [A/B 实机测试](NootedRed-0.9.0-A-B实机测试-2026-12-18.md) 与 [研究与回滚](NootedRed%20GPU%20Reset研究-0.9.0失败与回滚-2026-12-18.md)。本文件其余内容保留为部署前审计事实。
+> 后续更新：2026-12-18 16:56 已按用户现场授权完成部署和 A/B 测试；17:28 在第三次启动后 loginwindow 自动恢复 ChatGPT/Edge 时出现新的 GPU Reset（Codex Aperitif，Signature 1，Channel 15 GFX），初始“两启动无 Reset”的观察不能成立；#41 仍未通过。磁盘 kext 已回滚为 0.8.10，并于 17:41:46 重启验证实际加载 0.8.10；17:43:52 登录自动恢复与 17:49:37 手动重开 ChatGPT 后截至 17:51 未见新 Reset，但仍需长时观察。详见 [A/B 实机测试](NootedRed-0.9.0-A-B实机测试-2026-12-18.md) 与 [研究与回滚](NootedRed%20GPU%20Reset研究-0.9.0失败与回滚-2026-12-18.md)。本文件其余内容保留为部署前审计事实。
 
 ## 上游现状
 
