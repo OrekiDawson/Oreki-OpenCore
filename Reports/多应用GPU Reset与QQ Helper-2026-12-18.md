@@ -58,6 +58,12 @@
 - 用户提供的 TigerVNC 画面（18:58）显示 Mac 处于锁屏界面；19:07 检查 `ioreg` 显示 `CGSSessionScreenIsLocked=Yes`，锁定时间约 18:38:04；`pmset` 的 `UserIsActive=1` 由 `ScreensharingAgent` 持有（远程观看）。因此本 30 分钟窗口是后台应用运行/锁屏负载，不是实际聊天、图片或视频交互验收。
 - 结论：`QQ-NoGPU.app` 使五应用组合通过 30 分钟背景稳定性窗口；仍不是驱动层修复，未验证 QQ 更新后参数兼容、实际 UI 交互、解锁/重启后行为；#41 未通过。
 
+## 19:20 重启后的 QQ 花屏复测与合成关闭（19:26–19:54）
+
+- 19:20 重启后 QQ 普通启动在登录二维码窗口再次触发 QQ Helper GPU Reset（19:26:24、19:27:25、19:28:40、19:29:10、19:30:13 等），用户 19:27:19 截图显示二维码彩色横向噪点；关闭 QQ 后循环停止。
+- `--use-angle=gl` 仍触发 Reset（19:36:16，Channel 0 GFX）；`--disable-gpu-compositing` 下未再 Reset，用户确认登录二维码、主窗口、文字和图片正常。启动器已更新为 `--disable-gpu-compositing`。
+- VNC 断开后的普通 QQ 对照只进入已登录主窗口，未出现登录二维码，不能完成 VNC 捕获因子的隔离；该因素列为未解决。详见 [QQ 花屏与 GPU 合成排查](QQ-花屏与GPU合成排查-2026-12-18.md)。
+
 ## 社区与替代线索
 
 - 中文社区文章 [“Vega 8 加速后 QQ 让整台机器死机”](https://mp.weixin.qq.com/s?__biz=MzU2MTU5ODI3MQ==&mid=2247490460&idx=2&sn=e5de51cc282cef55c185bcdb18c37da0) 描述 QQ 登录/图片路径触发 Metal/Hard Freeze，并建议在保留驱动的情况下关闭 Electron/应用级硬件加速；这是社区经验，尚未在本机验证。
