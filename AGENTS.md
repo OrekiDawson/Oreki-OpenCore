@@ -88,3 +88,7 @@ CLT 离线包优先；GNU 工具链使用可信国内镜像及 Intel Bottle，�
 Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授权的持续任务期间，均应尽可能保持开机、联网、SSH 可访问及后台任务连续运行。两台设备必须分别采用各自操作系统的原生电源管理机制，不得混用配置。Ubuntu 检查 systemd-logind 合盖策略、systemd sleep、NetworkManager、SSH/DSH；macOS 检查 pmset、caffeinate、合盖睡眠、ACPI LID、OpenCore、SSH/网络。屏幕关闭、无人操作和合盖是不同场景，必须分别验收。caffeinate 不保证阻止合盖睡眠。
 
 持续在线不得牺牲散热、温控、风扇、电池或其他硬件保护；散热条件不足时保持开盖或允许安全睡眠。修改电源管理、ACPI 或 OpenCore 前备份并提供回滚。监控在线状态、uptime、网络、SSH、后台任务和温度；断连恢复后先核对任务状态，避免重复执行。不得以强制重启掩盖故障，不得无限重试。两台设备分别记录屏幕关闭、接电合盖、无人操作、SSH、后台任务和网络恢复的真实验收结果；未测不得标记通过。
+
+## 任务书版本管理
+
+项目任务书必须严格使用 Semantic Versioning 2.0.0 的 `MAJOR.MINOR.PATCH` 三段式版本号。MAJOR 用于不兼容的目标/范围/核心规则变更；MINOR 用于兼容地新增阶段目标、验收范围或重要工作流；PATCH 用于澄清、错误修正、证据和状态补充及不改变范围的 Goal 更新。每次更新按实际变更类型递增，任务书标题、变更记录和 Goal 引用保持一致。版本号只表示任务书内容版本，不代表实机进度、软件版本或完成度；进度以 Reports 和验收证据为准。禁止两段式 V5.53 等编号。更新任务书时必须记录版本、日期、类型和摘要，并同步检查 ROADMAP.md、AGENTS.md。
