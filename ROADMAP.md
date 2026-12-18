@@ -91,3 +91,8 @@ Agent 必须主动发现 P0/P1/P2，并根据 Oreki-Desktop 实机证据自主�
 **P0 #41 是完整应用适配的前置门槛。** 当前优先处理 Vega 7 图形链路、GPU Hang/Reset、严重花屏、WindowServer Watchdog、Kernel Panic 和异常重启，完成根因证据闭环、真实应用交互负载、重复实机复测及冷启动对照。单次短时无故障、离屏探针、CI 或 Issue 关闭均不能单独代表收口。
 
 在 #41 按任务书验收通过前，完整第三方应用矩阵、启动台入口补齐和非必要软件适配暂缓；仅保留直接用于复现、定位、隔离和验证核心故障的应用测试。已有应用适配证据保留，不为追求清单全绿而重复投入。P0 收口后恢复全量应用适配。
+
+
+## 系统基础 P0：Intel AX200 无线网卡
+
+Intel AX200（8086:2723）与 Bluetooth HCI 已枚举，但 itlwm、IntelBluetoothFirmware、IntelBTPatcher、BlueToolFixup 当前在 EFI 中禁用；Wi-Fi 接口未出现、蓝牙 Off。枚举不等于功能通过。自主研究 Sequoia/OpenCore/驱动兼容性，比较 itlwm + HeliPort、AirportItlwm 等方案，备份 EFI 后采用最小可逆方案。验证 Wi-Fi 扫描、授权连接、DHCP、DNS、路由、局域网/互联网、断连重连和持续连接；蓝牙单独验证。保留 Ethernet 救援路径。无线基础能力与 #41 图形稳定性并列为系统基础 P0；两项收口前暂停完整应用矩阵和启动台整理，仅保留必要诊断测试。\n
