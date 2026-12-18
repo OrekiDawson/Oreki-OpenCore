@@ -96,3 +96,7 @@ Agent 必须主动发现 P0/P1/P2，并根据 Oreki-Desktop 实机证据自主�
 ## 系统基础 P0：Intel AX200 无线网卡
 
 Intel AX200（8086:2723）与 Bluetooth HCI 已枚举，但 itlwm、IntelBluetoothFirmware、IntelBTPatcher、BlueToolFixup 当前在 EFI 中禁用；Wi-Fi 接口未出现、蓝牙 Off。枚举不等于功能通过。自主研究 Sequoia/OpenCore/驱动兼容性，比较 itlwm + HeliPort、AirportItlwm 等方案，备份 EFI 后采用最小可逆方案。验证 Wi-Fi 扫描、授权连接、DHCP、DNS、路由、局域网/互联网、断连重连和持续连接；蓝牙单独验证。保留 Ethernet 救援路径。无线基础能力与 #41 图形稳定性并列为系统基础 P0；两项收口前暂停完整应用矩阵和启动台整理，仅保留必要诊断测试。\n
+
+## 系统基础 P0：Apple Account 登录
+
+Apple Account 无法登录列为系统基础 P0，与 GPU 图形稳定性、Intel AX200 Wi-Fi/蓝牙并列。定位时区/时间、证书链、DNS/TLS/网络、账户安全验证、macOS 服务兼容性和 Hackintosh 平台配置，使用错误码与脱敏日志交叉验证。由用户本人完成密码和双重认证，禁止收集凭据或绕过 Apple 安全机制；不得无证据更改 SMBIOS/序列号/MLB/ROM。验收登录完成、重启后保持及用户实际需要的 iCloud 服务。三项系统基础 P0 均收口后恢复完整应用适配。
