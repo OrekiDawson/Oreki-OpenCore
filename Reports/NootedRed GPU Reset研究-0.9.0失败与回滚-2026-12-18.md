@@ -6,7 +6,7 @@
 
 - NootedRed 0.9.0 **没有解决 #41**。第三次 0.9.0 启动（17:25:58）后，loginwindow 自动恢复 ChatGPT 与 Edge；17:28:30 出现新的 GPU Reset 报告：`Codex (Aperitif)`，Signature 1，Restart Channel **15 GFX**，系统 uptime 2:33.19。新增报告后当前枚举 gpuRestart 仍为 20（一份较早 Edge 报告被轮转出）。
 - 先前 16:56–17:20 的初始“A/B 正向”不能成立为修复结论：0.9.0 在两个启动中未触发，并不代表在第三次启动/登录自动启动条件下稳定。保留此前两次成功观察，但把结论改为 **0.9.0 试验不支持 #41 修复**。
-- 已把当前 EFI 的 `NootedRed.kext` 回滚为 0.8.10；**当前运行内核仍是 0.9.0**，0.8.10 将在下次受控重启后生效。本轮已执行过一次整机重启，按 AGENTS 的“每轮只执行一次重启”规则，本轮不再重启，回滚启动验证留待下一轮。config.plist 未改、ocvalidate 通过。
+- 已把当前 EFI 的 `NootedRed.kext` 回滚为 0.8.10；**17:41:46 重启后实际加载 0.8.10 验证通过**；config.plist 未改、ocvalidate 通过。17:43:52 loginwindow 自动恢复 ChatGPT/Edge；17:49:37 手动重开 ChatGPT；截至 17:51:23 无新 GPU Reset。0.9.0 的这次关机新增一个 shutdownStall（累计 12），未新增 Kernel panic。
 - 上游官方 issue #235 仍开放；维护者提供的 0.9.0 测试构建针对 Raven compute GFXOFF 工作，维护者称 Renoir 表现更严重且暂无思路。官方 FAQ 的 `allowMetalTransferSession=false` 变通在本机自 12-15 13:09 已设置，但之后仍发生多次 Codex/Edge GPU Reset，**该变通在本机不足以解决问题**。
 - 检索到社区实验分支 `xwe86/NootedRed-dev`（GitCode 镜像 `weixin_47785647/NootedRed-dev`），其 2026-11-18 提交默认在 Renoir 上跳过 compute 提交 Hook，并加入 `-NRedComputeSubmit` / `-NRedNoComputeSubmit` 等救援参数。该分支仅 1 星、非官方、未在 5600G/macOS 15.8.3 验证，且含大量其他实验改动，**本轮不部署**；仅列为后续需源码审计和受控 A/B 的候选。
 
@@ -48,6 +48,7 @@
 - 其 `f1b64c8`（2026-11-18）标题为“X5000: 默认跳过 Renoir compute 提交 Hook，补充启动救援参数”。提交说明称 Renoir 的 compute 提交路径安装 GFXOFF 通知 Hook 后出现过 `computeUQ` 通道超时，默认跳过；新增 `-NRedComputeSubmit`、`-NRedNoComputeSubmit`、`-NRedLegacyEngineAlloc`，并记录 `NRedKernelComputeHook` 状态。
 - 该分支还包含大量实验性扩展：VPF/DVPF 共享缓存补丁框架、VCN 2.2 视频、EC 背光、`-NRedDisplayFix`（OpenGL/Metal/SubmitGuard）等，默认关闭，需启动参数；其验证文档仅给 4800U + macOS 14.8.9 的模板/范围，非 5600G + 15.8.3 的已验证结果。
 - 其中“跳过 Renoir compute Hook”与本机问题有直接研究关联，但当前新 Reset 的通道是 15 GFX 而非 computeUQ；不能据此断言该分支可修复本机。**风险**：非官方来源、许可证为 NOASSERTION、改动面大、单源且无独立复现，不应盲装。
+- 本机桌面壁纸为 `com.apple.wallpaper.choice.aerials`（动态 Aerial，开启 Shuffle）；用户头像是 Eagle 照片，不是 Memoji。Issue #235 中“动态壁纸 / Memoji 触发登录 GPU Reset”和官方 CoreMedia 变通与本机壁纸类型相关，但本机 0.8.10 在 Aerial 壁纸下本轮暂未复现，只是 1 次启动/约 10 分钟观察；静态壁纸或关闭登录自动恢复是下一步可逆缓解候选，尚未修改用户桌面偏好。
 
 ### 4.3 其他中英文与多语言社区
 
@@ -60,7 +61,7 @@
 
 - 回滚前已把 0.9.0 当前可启动 EFI 全量备份：`EFI-before-rollback.tar`，SHA-256 `143a433bcbec25cc7d140f8352bbf094ed81af491df19db03b9a35a472cef78e`，104 个文件（含 rollback 目录）；Mac 备份和 Oreki-Laptop 均有副本。
 - 使用 `EFI/OC/rollback/restore-NootedRed-0810.sh` 已把 `EFI/OC/Kexts/NootedRed.kext` 恢复为 0.8.10；写入后版本为 0.8.10、二进制 SHA-256 `17233591492a0b6ad9384080d5c3c880b9177a4f90944482f871a483be00b5c7`；文件数 104 不变；config.plist SHA-256 仍为 `28aa5023dba9a0eb9c25ae6aa503651f79d30703f4d272df1f8eb327b0c94723`；OpenCore 1.0.8 ocvalidate 通过。
-- **当前运行内核仍为 0.9.0**（直到下次重启）；下次重启预期加载 0.8.10，尚未在本轮验证。下一次重启需核验启动、kext 版本、GPU/显示和回滚是否稳定，并继续保留失败日志。
+- **17:41:46 重启后已实际加载 0.8.10**；0.9.0 退出启动。之后约 10 分钟内 ChatGPT/Edge 自动恢复、手动重开均未见新 GPU Reset；Kernel panic 11、shutdownStall 12。回滚验证完成，但 #41 仍需长时观察，不能因一跳过 10 分钟判为通过。
 - 本次回滚是私有诊断状态的恢复动作，未改 EFI 配置/ACPI/Drivers，未做新的协议层改动；任务书/AGENTS/ROADMAP 未改。
 
 ## 六、下一步优先级

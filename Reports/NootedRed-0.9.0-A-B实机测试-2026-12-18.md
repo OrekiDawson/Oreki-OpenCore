@@ -2,7 +2,7 @@
 
 本报告记录 Oreki-Desktop 上一次受用户现场确认、可回滚的 NootedRed Kext A/B 测试。测试变量是 NootedRed 版本，EFI 配置、ACPI、Drivers、boot-args 均不变。未修改 BIOS/SMBIOS/安全机制。
 
-> **17:28 复测更新：初始“正向”结论已撤回。** 第三次 0.9.0 启动后，loginwindow 自动恢复 ChatGPT/Edge；17:28:30 生成新的 `Kernel_2026-12-18-172830_Oreki-Desktop.gpuRestart`（`Codex (Aperitif)`，Signature 1，Restart Channel 15 GFX，uptime 2:33.19）。0.9.0 仍未解决 #41。当前 EFI 文件已回滚为 0.8.10，运行内核仍为 0.9.0，等待下一轮重启验证。详见下方“第三次启动的反例”和 [进一步研究与回滚报告](NootedRed%20GPU%20Reset研究-0.9.0失败与回滚-2026-12-18.md)。
+> **17:28 复测更新：初始“正向”结论已撤回。** 第三次 0.9.0 启动后，loginwindow 自动恢复 ChatGPT/Edge；17:28:30 生成新的 `Kernel_2026-12-18-172830_Oreki-Desktop.gpuRestart`（`Codex (Aperitif)`，Signature 1，Restart Channel 15 GFX，uptime 2:33.19）。0.9.0 仍未解决 #41。磁盘 kext 已回滚；**17:41:46 已重启验证实际加载 0.8.10**，见下方“回滚验证”。详见 [进一步研究与回滚报告](NootedRed%20GPU%20Reset研究-0.9.0失败与回滚-2026-12-18.md)。
 
 ## 测试前状态与安全准备
 
@@ -54,10 +54,18 @@
 - 因而，前两次启动“无 Reset”的窗口不足以支持修复结论；两启动三次手动启动的历史观察保留，但结论撤回。
 - 17:34：0.9.0 当前 EFI 已完整备份（104 文件 tar SHA-256 `143a433bcbec25cc7d140f8352bbf094ed81af491df19db03b9a35a472cef78e`），并用 `EFI/OC/rollback/restore-NootedRed-0810.sh` 将磁盘上的 `NootedRed.kext` 恢复为 0.8.10。config.plist 哈希未变、ocvalidate 通过；当前运行内核仍为 0.9.0，重启后的 0.8.10 加载尚未验证。
 
+## 回滚验证与 0.8.10 基线观察（17:40–17:51）
+
+- 17:40:49 在 ChatGPT/Edge 运行状态下执行重启；17:41:46 新启动，`kmutil` 显示 `org.ChefKiss.NootedRed (0.8.10)`，OpenCore 日志 `opencore-2026-12-18-094139.txt`（UTC）显示 `NootedRed.kext v0.8.10` 预链接注入成功。回滚文件已验证实际生效。
+- 0.9.0 启动的这次关机关联新增 `shutdown_stall_2026-12-18-174059_Oreki-Desktop.shutdownStall`；shutdownStall 11 → 12，Kernel panic 仍为 11，没有新增 panic。
+- 17:43:52 loginwindow 自动恢复 ChatGPT（PID 674）与 Edge（PID 676）；截至 17:51:23（约 7.5 分钟）没有新的 GPU Reset。
+- 17:49:32 优雅退出 ChatGPT；17:49:37 手动重开（PID 1436）；截至 17:51:07（90 秒）没有新的 GPU Reset；`gpuRestart` 当前枚举仍为 20。
+- 与 0.9.0 第三次启动在 loginwindow 恢复后约 25 秒触发 Codex Reset 相比，本轮 0.8.10 在相同登录恢复条件下暂未复现；但仅一个启动、一段短观察，且 0.8.10 历史启动也有多次 Reset，不能据此判定已修复。
+
 ## 结论与限制
 
 - **0.9.0 没有解决 #41**：第三次启动、loginwindow 自动恢复 Codex 后仍出现 GPU Reset（Channel 15 GFX）。前两次启动的短暂正向观察不能作为修复证据。
 - **#41 仍未通过**：尚未覆盖 30 分钟、多应用真实交互、物理屏验证、微信/QQ/Safari、长时负载或睡眠/唤醒；候选还是 CI artifact，不是正式 release。
 - 两次 0.9.0 重启（17:14、17:25）均无新 Kernel panic，各新增一个 shutdown_stall；旧 0.8.10 启动 16:57 关机的 watchdogd panic 未在这两次复现，但测试条件和次数不同，不能据此宣告关机路径已修复。
-- 已执行磁盘回滚到 0.8.10（下一次启动生效，尚未实测）；0.9.0 当前 EFI 完整备份与 CI artifact 保留。本轮已使用一次整机重启，按 AGENTS 每轮一次规则未再次重启；应用退出/重开属于应用级测试。
-- 建议 ChatGPT 在任务书/验收摘要中记录：NootedRed 0.9.0 A/B 复测失败，登录自动启动 Codex 仍触发 GPU Reset；0.9.0 两次重启无新 panic 但均有 shutdown_stall；旧 0.8.10 关机 watchdogd panic 需同条件对照；#41 继续未通过。
+- 已在 17:41:46 验证磁盘回滚：实际加载 0.8.10。0.9.0 当前 EFI 完整备份与 CI artifact 保留；当前系统已回到 0.8.10，0.8.10 历史失败证据仍保留。
+- 建议 ChatGPT 在任务书/验收摘要中记录：NootedRed 0.9.0 A/B 复测失败，登录自动启动 Codex 仍触发 GPU Reset；回滚 0.8.10 已实测加载；0.9.0 两次重启无新 panic 但均有 shutdown_stall；0.8.10 本轮登录自动恢复与手动重开暂未复现，需继续长时观察；#41 继续未通过。
