@@ -16,7 +16,7 @@
 - 15:37 的首次事件与 WowType 安装/验证同分钟，并非单一变量；但 16:30–16:32 这次受控退出/重开中，主动 GUI 启动操作为 ChatGPT，退出期间无 Reset，重开后约 13 秒 Reset。两次启动后均出现 Reset，说明这是当前可重复触发的应用侧条件；仍不能单独证明 NootedRed/AMD 驱动内部的具体故障点。
 - 已通过 AppleScript 优雅退出并重新打开 ChatGPT；ChatGPT 对话数据由应用持久化，但如有当时未发送的输入可能受影响，用户可重新打开应用核对。没有删除任何用户数据，未修改 EFI/BIOS，未重启整机。
 - 上游复核：GitHub 镜像已归档，项目已迁移到 `git.chefkiss.dev/AppleHax/NootedRed` 并持续开发；forge HEAD `1fe66266`（2026-11-21）比 v0.8.10 多 151 个提交。已下载并核验官方 CI artifact 0.9.0（2026-10-10，`9ff85a66`）：x86_64、未签名（当前 0.8.10 也未签名），包含 compute/GFXOFF 修复线索 `a9ac3fd`。详见 [NootedRed 0.9.0 官方 CI 构建审计](NootedRed-0.9.0官方CI构建审计-2026-12-18.md)。
-- 后续：2026-12-18 16:56 在用户现场确认后完成 NootedRed 0.9.0 部署和初始 A/B；新启动后两次 ChatGPT 启动/重开在 60/90 秒内未再出现 GPU Reset，详见 [NootedRed 0.9.0 A/B 实机测试](NootedRed-0.9.0-A-B实机测试-2026-12-18.md)。#41 仍未通过。
+- 后续：2026-12-18 16:56 在用户现场确认后完成 NootedRed 0.9.0 部署；17:28 第三次启动后 loginwindow 自动恢复 ChatGPT/Edge，17:28:30 再次出现 GPU Reset（Codex Aperitif，Signature 1，Channel 15 GFX）。初始观察不能支持修复结论；磁盘 kext 已回滚为 0.8.10，运行内核仍为 0.9.0。详见 [A/B 实机测试](NootedRed-0.9.0-A-B实机测试-2026-12-18.md) 与 [研究与回滚](NootedRed%20GPU%20Reset研究-0.9.0失败与回滚-2026-12-18.md)。#41 仍未通过。
 
 ## 下一步建议
 
