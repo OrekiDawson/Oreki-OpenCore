@@ -52,6 +52,12 @@
 - 至 18:43:15 复查，`gpuRestart` 仍为 20、`Kernel-*.panic` 11、`shutdownStall` 12，无新 Reset/panic；QQ 启动约 13 分钟、WeChat/Safari 约 7 分钟。
 - 这覆盖了此前多应用触发组合，初步表明 QQ 的 `--disable-gpu` 足以避免该组合下的 QQ Helper Reset；但尚未做实际聊天、图片解码、网页视频等交互，也未满 30 分钟，不能宣告 #41 修复。
 
+## 30 分钟窗口与锁屏状态（18:43–19:07）
+
+- 五个应用保持运行至 19:07:37：QQ-NoGPU 约 37 分钟、WeChat 约 32 分钟、Safari 约 31 分钟、ChatGPT/Edge 更久；`gpuRestart` 仍为 20、`Kernel-*.panic` 11、`shutdownStall` 12，无新 GPU Reset 或 panic。
+- 用户提供的 TigerVNC 画面（18:58）显示 Mac 处于锁屏界面；19:07 检查 `ioreg` 显示 `CGSSessionScreenIsLocked=Yes`，锁定时间约 18:38:04；`pmset` 的 `UserIsActive=1` 由 `ScreensharingAgent` 持有（远程观看）。因此本 30 分钟窗口是后台应用运行/锁屏负载，不是实际聊天、图片或视频交互验收。
+- 结论：`QQ-NoGPU.app` 使五应用组合通过 30 分钟背景稳定性窗口；仍不是驱动层修复，未验证 QQ 更新后参数兼容、实际 UI 交互、解锁/重启后行为；#41 未通过。
+
 ## 社区与替代线索
 
 - 中文社区文章 [“Vega 8 加速后 QQ 让整台机器死机”](https://mp.weixin.qq.com/s?__biz=MzU2MTU5ODI3MQ==&mid=2247490460&idx=2&sn=e5de51cc282cef55c185bcdb18c37da0) 描述 QQ 登录/图片路径触发 Metal/Hard Freeze，并建议在保留驱动的情况下关闭 Electron/应用级硬件加速；这是社区经验，尚未在本机验证。
