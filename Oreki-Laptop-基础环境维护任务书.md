@@ -7,12 +7,12 @@
 ## 当前实机基线（2026-12-18 只读检查）
 
 - Ubuntu 26.04.1 LTS，kernel `7.0.0-48-generic`；本次只读检查时 uptime 约 28 分钟，当前 AC 供电（在线），电池 Full，LID 状态 open。
-- 电源/合盖：2026-12-18 01:39:42 系统日志记录 `Lid closed.` 后 `Suspending...`，15:18:31 开盖恢复，确认接电合盖曾触发休眠；DSH 进程未退出但任务未持续运行。15:29:32 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖、电池保持 suspend、docked 忽略。物理合盖复测尚未完成，不能标记通过。GNOME 空闲休眠类型为 `nothing`，`idle-delay=0`，当前不会因空闲进入自动休眠/关屏；这不等于合盖持续在线已经通过。
+- 电源/合盖：2026-12-18 01:39:42 系统日志记录 `Lid closed.` 后 `Suspending...`，15:18:31 开盖恢复，确认接电合盖曾触发休眠；DSH 进程未退出但任务未持续运行。15:29:32 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖、电池保持 suspend、docked 忽略。15:32:00–15:32:11 短时接电合盖复测没有 suspend 事件，sleep/suspend target 保持 inactive；仅覆盖短时无负载场景，长时间、带负载、电池和 SSH/DSH 任务推进尚未验证。GNOME 空闲休眠类型为 `nothing`，`idle-delay=0`，当前不会因空闲进入自动休眠/关屏；这不等于合盖持续在线已经全部通过。
 - 网络：NM 已连接 Wi-Fi `DSN-5G`（5GHz，Wi-Fi powersave 为 `on`），存在 Clash TUN `Meta`；默认路由和 DNS 正常，外部 HTTPS 正常。未设置 SSH 服务。
 - SSH/DSH：`openssh-server` 未安装，`ssh.service`/`ssh.socket` inactive，未监听 TCP 22；DSH Web 进程 `node /home/oreki/.local/bin/dsh web` 运行中，仅监听 `127.0.0.1:3080`，未见 systemd 用户服务。当前不能从 LAN 登录本机 SSH，DSH 也未监听局域网。
 - 温度：只读采样 `acpitz` 约 61°C、`x86_pkg_temp` 约 71°C、`iwlwifi_1` 约 36°C；未完成风扇、持续负载和合盖散热验证。
 - 输入法：fcitx5 + WowType 0.7.18 已安装并测试；GNOME 输入源为 `xkb cn`，受控终端中已验证中文上屏、候选窗、翻页、标点与切换。注销重登后的 Kimpanel 候选窗视觉验收仍未完成。
-- 已发生并确认一次接电合盖休眠事件，修复配置已写入并重载；接电合盖复测、关屏、断连、自动恢复等验收仍**尚未完成实际验证**。
+- 已发生并确认一次接电合盖休眠事件，修复配置已写入并重载；15:32 的 11 秒接电合盖复测未见 suspend，但长时间、带负载、关屏、断连、电池和自动恢复等验收仍**尚未完成实际验证**。
 
 ## 持续在线与合盖运行 P0
 
@@ -56,13 +56,13 @@
 ## 现有状态与缺口
 
 - 已确认：AC 供电、LID 打开、Wi-Fi 已连接、GNOME 空闲休眠未启用、DSH Web 仅回环监听运行、输入法基础可用。
-- 未满足 P0：无 OpenSSH 服务、DSH 无 LAN 监听；没有在线监控和自动恢复服务；合盖策略已改为接电忽略/电池 suspend，但尚未完成物理合盖复测；关屏/断连等场景尚未实测。
+- 未满足 P0：无 OpenSSH 服务、DSH 无 LAN 监听；没有在线监控和自动恢复服务；接电合盖策略短时实测未休眠，但长时间/带负载、电池合盖、关屏/断连等场景尚未实测。
 - 保留事项：Ubuntu 原有 GNOME/输入法配置、代理和网络配置、用户数据、历史验收报告与备份；未经授权不修改安全策略、不开放公网、不覆盖现有软件。
 - 相关规则与文档：[设备长期维护规则](设备长期维护规则.md)。Oreki-Laptop 本机验收报告：`/home/oreki/文档/Oreki-Laptop-基础环境验收报告.md`。Oreki-Desktop 侧文档见其项目仓库的 `任务书.md`、`AGENTS.md`、`ROADMAP.md` 与 `Reports/`。
 
 ## 下一轮计划
 
-1. 在通风散热安全且确保可物理恢复的条件下，复测已写入的接电源合盖忽略策略（接电合盖后 uptime、SSH/网络、DSH 三层状态和任务进展）；未复测前不标记通过。
+1. 15:32 的短时接电合盖已通过；继续在通风散热安全且确保可物理恢复的条件下，带后台负载做长时间接电合盖复测，检查 SSH/网络、DSH 三层状态和任务进展；未完成前不标记全部通过。
 2. 与用户确认后配置受信任局域网的 OpenSSH，使用非 root、公钥认证和必要防火墙边界；不开放公网；验证 SSH 的持续可用与重连。
 3. 检查 DSH 后台服务是否需要从回环访问转为受控的局域网持续访问；保留 DSH 自身认证，不新增不必要的中间服务。
 4. 检查 NetworkManager Wi-Fi 休眠/断连和合盖后的网络恢复；建立断连检测与恢复记录，避免重复执行已完成的后台任务。
