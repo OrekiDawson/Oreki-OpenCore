@@ -119,3 +119,10 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 ## 2026-12-19：GPU 故障主动复现
 
 用户授权在 Oreki-Desktop 上主动开展受控 GPU/WindowServer 复现；Oreki-Laptop 近期作为主力机，不施加测试负载。以 16:33–16:35 watchdog 强制重启及 21:15 GFX 17/显示管道超时为线索，DSH 自主选择低风险、可中止的图形/GPU 负载；出现花屏、卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止。[首轮计算负载](Reports/Vega7受控Metal计算首轮-2026-12-19.md) 未复现，下一对照覆盖窗口合成和呈现。P0 #41 仍未通过；复现不包括 EFI/Kext/固件身份修改或整机重启。
+
+
+## 新增日常兼容性研究：HEVC / AV1 与键盘指示灯（2026-12-19）
+
+- HEVC（H.265）和 AV1：分别核验播放、硬件/软件解码路径；编码能力单独确认，不预设 Vega 7 支持特定硬件编解码。记录样本参数、媒体框架/播放器、CPU/GPU 负载、丢帧及稳定性。播放成功不等于硬件加速通过。
+- 键盘状态指示灯：识别实际键盘型号和连接方式，核验其具备的 Caps Lock/Num Lock/Scroll Lock 指示及背光功能，比较按键/HID/macOS 状态与实体灯光是否同步。无此硬件能力时标记不适用。
+- 两项均由 DSH 自主安排低风险实测，异常即停止并归档；不为测试修改 EFI/Kext/驱动。未取得实测证据不得标记完成。
