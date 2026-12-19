@@ -145,3 +145,10 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - 保留用户当前的 DSH 模型、Provider、推理强度、插件与会话配置；不得为了取证而改变这些配置或重启现有会话。
 - 用户授权重启 DSH 服务仅限 DSH 服务本身，不扩大为整机重启、EFI/SMBIOS/UUID/NVRAM 修改或模型切换授权。
 - 区分插件加载、离线契约测试、真实模型调用、浏览器 UI 与 Session 归档验证；证据不足不得互相替代或宣称通过。
+
+
+## GPU / WindowServer 主动复现授权
+
+短时探针须先确认实时告警采集有效，并用独立时间上限限制运行；仅处理真实事件行，不将日志筛选说明当成告警。无实屏观察时明确未观察，不以离屏成功或 PID 未变冒充实屏恢复。
+
+用户已授权在 Oreki-Desktop 上开展受控 GPU/WindowServer 故障复现；近期 Oreki-Laptop 是主力机，Desktop 是专用测试机。允许运行正常、可中止的图形/GPU 诊断与压力负载，优先低风险短时实验并按结果调整，不机械执行清单。以既有 watchdog、GFX 17、computeUQ3、Radeon Reset 证据为基线，逐轮记录负载、持续时间、日志与画面状态，区分 GPU Reset、WindowServer hang 和整机 panic。出现花屏、持续卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止并保存证据。不得关闭 Watchdog/温控/风扇保护，不超频或改电压。该授权不包含 EFI/Kext/SMBIOS/NVRAM/BIOS 修改或整机重启；需要时先提交具体方案并遵循既有门禁。Laptop 不承担复现负载。
