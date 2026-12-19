@@ -83,14 +83,9 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - 本轮主要 Harness 转为 DSH。用户可在同一 DSH 会话手动切换已配置模型并保留上下文；Agent 不自动切换模型或 Provider。KimiArena 模型配置目前只有录入界面证据，创建与连通尚待确认。
 - 网络方向为 Apple 系统服务直连、DSH/开发工具独立 Provider 网络；未经用户授权不改系统代理、Clash 或 DNS。
 
-### GPT × DSH 适配专题（2026-12-19）
+### GPT × DSH 轻量适配（2026-12-19）
 
-- 笔记本实测环境为 DSH 0.3.0-rc.3 / Ubuntu 26.04.1 / Node.js 26.15.0；已有 DeepSeek 官方 Provider 保持不动。
-- 已发现第三方 dsh-gpt-adapter 0.2.27，提供 GPT 推理档位、速度/上下文设置，以及复用 Codex AGENTS、Skills、启用插件资源和 MCP 配置的能力；但其声明兼容范围仅为 DSH 0.2.3-alpha.2/.3/.4，与当前 0.3.0-rc.3 不符。不得安装或降级。
-- 当前阶段先研究 DSH 0.3.x 插件 API 与适配器移植可行性，审查第三方插件权限/配置读取范围；再用已有授权和额度设计工具调用实测。Provider 请求成功不代表工具调用与执行闭环通过。
-- 验收范围：Responses/Chat Completions 协议正确性、模型 ID 与 reasoning 映射、tool call 结构、工具执行回传、多轮调用、MCP、Skills/AGENTS、文件/任务操作、长任务和会话恢复。未执行的项目明确标记待验收。
-- 不增加 API 成本，不改变 DeepSeek 官方 Provider/模型/推理强度，不切换 DSH 版本，不绕过插件版本检查。
-
+目标控制在半天：参考 Codex 中与 GPT Instructions、Responses 和 Tool Calling 直接相关的实现，只修复当前 DSH 0.3.x 上有证据的兼容问题。复用 DSH 原生 Agent Loop、工具、MCP、Skills、Session、审批与沙箱；不移植 Codex、不重写 Agent Loop、不开发新 Harness 或复杂插件框架。最小验收为普通响应、一次工具调用闭环、连续两轮工具调用和 DeepSeek 回归。已知 dsh-gpt-adapter 0.2.27 不声明支持当前 0.3.0-rc.3，不安装、不绕过版本检查、不降级。无明确小修复路径时及时收敛并报告，不扩张范围。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.1。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.2。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
