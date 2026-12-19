@@ -88,7 +88,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.10，接续 5.54.9。完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.55.0，接续 5.54.10。完成度只由 Reports 中的实际验收证据说明。
 
 
 ### 历史 GPT × DSH 专项：普通运行命令 Tool（2026-12-19）
@@ -119,3 +119,20 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 ## 2026-12-19：GPU 故障主动复现
 
 用户授权在 Oreki-Desktop 上主动开展受控 GPU/WindowServer 复现；Oreki-Laptop 近期作为主力机，不施加测试负载。以 16:33–16:35 watchdog 强制重启及 21:15 GFX 17/显示管道超时为线索，DSH 自主选择低风险、可中止的图形/GPU 负载；出现花屏、卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止。[首轮计算负载](Reports/Vega7受控Metal计算首轮-2026-12-19.md) 未复现，下一对照覆盖窗口合成和呈现。P0 #41 仍未通过；复现不包括 EFI/Kext/固件身份修改或整机重启。
+
+
+## 新增日常兼容性研究：HEVC / AV1 与键盘指示灯（2026-12-19）
+
+- HEVC（H.265）和 AV1：分别核验播放、硬件/软件解码路径；编码能力单独确认，不预设 Vega 7 支持特定硬件编解码。记录样本参数、媒体框架/播放器、CPU/GPU 负载、丢帧及稳定性。播放成功不等于硬件加速通过。
+- 键盘状态指示灯：识别实际键盘型号和连接方式，核验其具备的 Caps Lock/Num Lock/Scroll Lock 指示及背光功能，比较按键/HID/macOS 状态与实体灯光是否同步。无此硬件能力时标记不适用。
+- 两项均由 DSH 自主安排低风险实测，异常即停止并归档；不为测试修改 EFI/Kext/驱动。未取得实测证据不得标记完成。
+- [首轮实机检查](Reports/HEVC-AV1与键盘灯首轮-2026-12-19.md)区分会话尝试、实际处理与实体观察；硬/软编码、解码及 1080p/4K 继续分开记证据。
+
+
+## 2026-12-19 夜间优先级收敛：花屏问题
+
+用户明确要求今晚主要研究 Oreki-Desktop 黑苹果花屏，其他兼容性问题当前影响较小。当前 P0 #41 为唯一首要研究方向：观察真实触发条件，区分应用绘制、GPU 渲染/合成、Metal、显示管道、WindowServer、GPU Reset、NootedRed/Vega 7 与 TigerVNC 捕获异常；关联既有 watchdog、computeUQ3、Radeon Reset 和 GFX 17 证据。优先真实日常交互及低风险短时实验，记录同次启动日志、实屏与 VNC 差异；离屏 Metal 和窗口合成未复现不代表实屏通过。异常即停止并保全证据，不关闭保护、不超频、不改电压。复现授权不包含 EFI/Kext/固件身份修改或整机重启。
+
+HEVC/AV1 与键盘指示灯保留为次要项目，不取消，但暂不分散今晚的图形研究资源。用户手动切换 Bilibili 到 HEVC 只构成网页播放场景观察，尚非硬解证据。
+
+DSH 时间线状态需证据驱动：任务要求未实际完成不得标完成；等待、暂缓或可继续推进不等于阻塞；阻塞须有明确不可绕过的外部依赖及解除条件。不得为百分比美化修改状态。
