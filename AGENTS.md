@@ -175,7 +175,7 @@ DSH 原生任务状态必须如实：未满足验收要求不得标记完成；�
 
 ## DSH GPT 时间线适配
 
-- dsh-gpt-compat 当前采用 DSH 原生 System Prompt 注入：`inject = ['systemPrompt']`，由 `ctx.systemPrompt.section()` 注册动态段落，并按精确 Provider/model ID 匹配；默认 routes 为空且拒绝 DeepSeek 路由。当前 timeline 提示仅要求选择一种查询模式并省略无关选择器，属于初步提示修补，不代表完整时间线适配。
+- dsh-gpt-compat 在独立仓库通过 DSH 原生 `ctx.systemPrompt.section()` 注册动态段落，按各 Provider 中 `gpt-` 前缀的模型 ID 注入，其他模型不注入。查询模式与状态提示不代表真实模型验收。
 - 后续以当前 DSH 版本真实 timeline schema、查询模式、参数互斥、返回结构、状态枚举和事件语义为依据，补足 GPT 专用提示指导；区分读取、写入、状态更新和事件记录能力，禁止提示词虚构工具能力。
 - System Prompt 只指导模型，不替代 schema、Host 参数转换、权限、工具执行或持久化。遇到工具层/后端问题先定位，不以提示词掩盖；未经授权不修改 DSH 核心、Agent Loop 或工具 schema。
-- 保持默认关闭、精确 GPT 路由注入、DeepSeek 零注入、临时启停与可回滚；通过离线 schema/参数样例和原生工具闭环验证。真实模型验证受现有额度和用户手动模型选择约束。
+- 保留临时启停和回滚能力；新旧包行为不同则先隔离验证并核对回滚，不覆盖主力环境已有能力。真实模型验证受现有额度和用户手动模型选择约束。

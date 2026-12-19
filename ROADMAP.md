@@ -140,4 +140,4 @@ DSH 时间线状态需证据驱动：任务要求未实际完成不得标完成�
 
 ## DSH GPT 时间线适配（2026-12-19）
 
-dsh-gpt-compat 已采用 DSH 原生 System Prompt Section 动态注入：`inject = ['systemPrompt']`，按精确 Provider/model ID 选择性返回指令，默认关闭并排除 DeepSeek。当前 timeline_read 指令仅覆盖单一查询模式与省略无关选择器，仍属初步适配。下一步以 DSH 0.3.0-rc.4 实际 schema 和返回结构为依据，补充查询模式、互斥参数、状态/事件语义及工具能力边界。提示词负责模型行为指导，不得代替 schema/Host/后端修复，也不得虚构时间线写入能力。保持插件独立、轻量、可启停、可回滚，不修改 DSH 核心。
+[独立插件 PR #3](https://github.com/OrekiDawson/dsh-gpt-compat/pull/3) 已合并查询模式、互斥参数与任务状态提示。按原生 `systemPrompt.section()` 为各 Provider 中 `gpt-` 前缀的模型注入；非 GPT 不注入。原生契约与离线测试已有证据，实际 Profile 加载及真实模型行为仍待验；不以提示掩盖 Host/工具缺陷，不改 DSH 核心。
