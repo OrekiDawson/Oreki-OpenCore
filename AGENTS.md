@@ -115,6 +115,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - 启动稳定性必须结合 uptime、boot/reboot/shutdown、`/Library/Logs/DiagnosticReports`、Kernel Panic/panic-full、睡眠唤醒、WindowServer/GPU、OpenCore 启动日志、Kext/驱动和电源管理建立可追溯时间线，区分正常重启、系统崩溃、意外断电和人工重启；证据不足时标记待查，不以单次 uptime 或清空日志替代。
 - 图形日常验收须在同一候选、同次启动中对实际应用交互验证，检查系统截图、实屏与 GPU 日志；任何可见花屏、挂起、重置、Watchdog、Panic 或异常重启判失败。诊断性关闭加速或单一离屏探针不能作为正式修复。睡眠/息屏/唤醒需在有备份和恢复路径时独立验证；禁用自动息屏不是修复。
 - 不为了清日志、消除告警或提升表面 uptime 做无必要的 EFI 重构、强制重启、关闭 Watchdog/核心服务/安全验证或删除历史报告。新增系统配置、电源管理、输入法、网络与显示修复均先只读检查、备份，再最小修改并实际验证。
+- GPU 重置报告的轮转不等于事件未发生；优先用同启动统一日志和采样线程 ID 核验重置及等待关系，区分首次失联与重拉后的初始化失败。
 
 ## 任务书版本管理
 
