@@ -25,4 +25,13 @@
 
 区分 **compute 队列最初停止前进** 与 **GPU 重置后显示进程恢复失败**。自然复发时优先保全通道类型、首次入队时间、首个 PID 线程及报告留存情况，再结合真实应用与操作判断触发条件；同窗口没有新证据前不试改 EFI、显示参数或电源策略。不再重复此前失败的候选，不退出 Apple Account。
 
+## 补充复核：GFX 17 与显示管道同时超时
+
+- 在 21:14:45–21:15:31 的原有统一日志中，同一个 GPU 事件线程于 **21:15:24.910** 同时报 `channel 17 GFX event timeout` 和 `IOAccelDisplayPipe (fbindex=0) transaction stamp index 27 time out`。这与 [12-16 O 版显示管道超时并注销](远程画面同步与键盘适配-2026-12-17.md) 使用相同的管道索引和超时消息，但本次进入了引擎重置并结束；相同日志签名不等于同一根因。下午 `computeUQ3` 起点的窄窗未采到同签名，不能据此排除其他时段的显示异常。
+- 21:15:18.860，系统记录 Codex 获得前台状态，距报警 6.050 秒；21:15:24.013，Edge 释放一项下载防睡眠断言。这分别是前台上下文与断言变化，不是 GPU 队列所有权、真实睡眠或唤醒证据。日志没有保留 `FirstPendingCB`，`DumpGPURestart` 的 tailspin 保存也异常退出，不能把任一应用写成挂起提交者。若自然复发，优先对齐画面是否同时停住、显示管道超时是否先于 GPU 报警，以及是否仍可用 SSH；不因此调整代理、加速或 DP 参数。
+
+## 补充复核：WowType 先验输入源，再考虑安装
+
+通过同一控制台用户的只读 SSH 检查，WowType 应用仍为 0.7.18，无须重装；普通 HIToolbox 偏好中的选中及启用列表均未出现 WowType，主机专用域未返回对应键。这里读到的是持久偏好，不是 GUI 会话的实时 TIS 状态。下一步在 macOS「系统设置 → 键盘 → 文本输入 → 编辑」查看简体 WowType：若已存在直接选中，若列表缺失且可添加则仅重新添加该输入源，保留 ABC 和其他中文输入法；用非敏感文本确认候选、上屏和切回 ABC。不改偏好文件或重跑引擎测试，未执行实屏操作。
+
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
