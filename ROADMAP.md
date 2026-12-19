@@ -83,9 +83,9 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - 本轮主要 Harness 转为 DSH。用户可在同一 DSH 会话手动切换已配置模型并保留上下文；Agent 不自动切换模型或 Provider。KimiArena 模型配置目前只有录入界面证据，创建与连通尚待确认。
 - 网络方向为 Apple 系统服务直连、DSH/开发工具独立 Provider 网络；未经用户授权不改系统代理、Clash 或 DNS。
 
-### GPT × DSH 轻量适配（2026-12-19）
+### GPT × DSH 轻量适配与独立插件交付（2026-12-19）
 
-目标控制在半天：参考 Codex 中与 GPT Instructions、Responses 和 Tool Calling 直接相关的实现，只修复当前 DSH 0.3.x 上有证据的兼容问题。复用 DSH 原生 Agent Loop、工具、MCP、Skills、Session、审批与沙箱；不移植 Codex、不重写 Agent Loop、不开发新 Harness 或复杂插件框架。最小验收为普通响应、一次工具调用闭环、连续两轮工具调用和 DeepSeek 回归。已知 dsh-gpt-adapter 0.2.27 不声明支持当前 0.3.0-rc.3，不安装、不绕过版本检查、不降级。无明确小修复路径时及时收敛并报告，不扩张范围。
+适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.2。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.3。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
