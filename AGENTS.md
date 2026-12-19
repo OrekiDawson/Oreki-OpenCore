@@ -127,3 +127,11 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - 对比同一 DSH 环境下 GPT 与 DeepSeek 的普通命令/PTY 工具调用链，检查 tools schema、Provider 转换、tool call 名称与 arguments、DSH 分派/参数校验、结果回传和下一轮请求，按证据定位模型、Provider、schema 或 Harness 层问题。
 - 优先在独立 dsh-gpt-compat 插件内做最小修复；只有确认是 DSH 通用缺陷才改动上游。不得把 PTY 包装成普通命令工具，不重写 Agent Loop。
 - 验收须证明 GPT 真正调用普通运行命令 Tool、完成只读命令并接收结果，PTY 仍可用，DeepSeek 两类工具无回归。脱敏记录证据，不读取或输出 API Key。
+
+
+## GPT × DSH 第二项 P0：交互表达
+
+- GPT 在 DSH 中回复过于沉默、缺少自然交流和必要过程反馈，列为独立 P0，与普通运行命令 Tool 故障分开定位、验收。
+- 检查系统/开发者指令、GPT 专用提示、上下文裁剪、工具调用循环中的 assistant 可见消息、流式输出/最终消息合并及输出参数映射；对照相同任务下 GPT 与 DeepSeek 的请求结构和用户可见结果。
+- 目标是自然、适度、信息完整：复杂任务适当说明理解和关键进展，工具调用前后保持必要衔接，完成后说明结论与证据；简单问题仍简洁。不强制冗长、不刷屏、不虚报进度。
+- 优先做有证据的最小插件修复，不以追加泛化长 Prompt 掩盖问题。分别用简单问答、复杂任务接收、连续工具调用、完成总结验收；确保 DeepSeek 无回归。
