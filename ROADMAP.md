@@ -1,6 +1,6 @@
 # Oreki-OpenCore 路线图
 
-目标：macOS Sequoia 15.8.3 稳定宿主及 VMware Fusion 多平台开发工作站，保留 Ubuntu 救援路径。以下为计划，不代表已验收。
+当前目标：将 Oreki-Desktop 的 macOS Sequoia 15.8.3 整理为稳定、可维护的日常桌面系统，并保留 Ubuntu 救援路径。VMware Fusion 等路线仅为历史/未来规划，不属于当前执行范围，除非用户重新授权。以下阶段表为计划，不代表已验收。
 
 | 版本 | 目标 | 实机验收 |
 |---|---|---|
@@ -53,9 +53,9 @@ v0.8.0：远程桌面必须通过锁屏、解锁、重连、持续画面刷新�
 
 Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授权的持续任务期间尽可能保持开机、联网、SSH 可访问和后台任务连续运行。Ubuntu 分别检查 systemd-logind、合盖策略、systemd sleep、NetworkManager、SSH/DSH；macOS 分别检查 pmset、caffeinate、合盖睡眠、ACPI LID、OpenCore、SSH/网络。屏幕关闭、无人操作和合盖必须分开验收。caffeinate 不保证阻止合盖睡眠。持续在线不得牺牲散热、温控、风扇、电池和硬件保护；不满足安全条件时保持开盖或允许安全睡眠。断连恢复后先查询任务状态，避免重复执行。两台设备分别记录测试证据，不得互相推定通过。
 
-## 2026-12-18 当前状态与下一轮计划
+## 2026-12-19 当前状态与下一轮计划
 
-### 已取得的证据与已做修改
+### 12-18 早期盘点与已做修改（后续见本页接续顺序）
 
 - Oreki-Laptop 的 01:39:42 `systemd-logind` 日志确认接电合盖触发 `Suspending...`，15:18:31 开盖恢复；DSH 进程未退出但任务未持续运行。该证据将“合盖休眠”与“进程存活/端口监听”区分开。
 - 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖，电池保持 suspend，docked 忽略；日志确认 `Config file reloaded.`。实际物理接电合盖复测尚未完成，不标记通过。备份与恢复脚本：`/home/oreki/dsh-backups/oreki-laptop-lid-ac-fix-20261218-152932`。
@@ -75,6 +75,42 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 4. 完成 P1 日常体验：WowType 0.7.18 已安装并通过官方校验与引擎自检；继续验证输入源选择、候选窗、快捷键和中文上屏，保留 Apple SCIM/WeType 数据，检查字体与桌面；继续微信/Edge 显示兼容性、网络性能和系统更新/备份验证。
 5. 继续更新任务书、AGENTS、长期规则、ROADMAP 与报告并提交 PR；持续跟踪 PR #54 和 Ubuntu/Windows/macOS CI。GitHub 认证不可用时保留本地提交/Patch 并如实记录。
 
+### 2026-12-19 新增进展
+
+- Apple Account 已在 macOS 系统设置中成功登录。成功前用户移除了账户网页中的全部关联设备，并关闭 Clash、彻底移除 macOS 系统 HTTP/HTTPS/SOCKS 代理。两项操作同窗完成，根因不能单独归于其中一项；此前 12-18 的未登录报告保留为历史。
+- 旧认证日志 trustedDeviceSecondaryAuth → -7027 → 约 30 秒后 -7019 继续作为历史证据；不退出账户、不重复登录、不修改设备身份或 NVRAM。后续只验证登录保持和必要服务。
+- 2026-12-19 16:33/16:34 连续 WindowServer watchdog，16:35 因 no successful checkins from WindowServer 触发 kernel panic/强制重启。用户未主动重启，Codex 未执行重启/EFI 写入/NVRAM 重置，同一时间窗未见新 GPU reset；根因未定，与 Apple Account 无已证实关联，#41 仍未通过。
+- 本轮主要 Harness 转为 DSH。用户可在同一 DSH 会话手动切换已配置模型并保留上下文；Agent 不自动切换模型或 Provider。KimiArena 模型配置目前只有录入界面证据，创建与连通尚待确认。
+- 网络方向为 Apple 系统服务直连、DSH/开发工具独立 Provider 网络；未经用户授权不改系统代理、Clash 或 DNS。
+
+### GPT × DSH 轻量适配与独立插件交付（2026-12-19）
+
+适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.9。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.7，接续 5.54.6。完成度只由 Reports 中的实际验收证据说明。
+
+
+### 历史 GPT × DSH 专项：普通运行命令 Tool（2026-12-19）
+
+历史故障为 GPT 无法使用普通运行命令 Tool；Laptop 已有真实调用验证，不推定 Desktop Web 通过。再次触发时才定位工具调用链，并针对该场景确认普通工具闭环；PTY 不替代普通 Tool。
+
+
+### 历史 GPT × DSH 专项：交互表达（2026-12-19）
+
+用户反馈 GPT 在 DSH 中不太爱说话，缺少自然交互与必要过程反馈。独立检查系统/开发者指令、GPT 专用提示、上下文裁剪、工具循环中的 assistant 可见消息、流式输出/最终消息合并及输出参数映射。目标是复杂任务适度说明理解和关键进展、工具调用前后有必要衔接、完成时总结结论与证据；简单问题仍简洁，不强制冗长、不刷屏。用简单问答、复杂任务接收、连续工具调用、完成总结验收，并确保 DeepSeek 无回归。优先在独立插件中最小修复，不以泛化长 Prompt 掩盖根因。
+
+
+## 2026-12-19 状态更新
+
+- Apple Account 已成功登录；关联设备清理与关闭 Clash/移除系统代理为组合操作，根因未单独归因。
+- Oreki-Desktop 已部署 DSH Web 0.3.0-rc.4，报告监听 127.0.0.1:3080；dsh-gpt-compat 0.1.0 / 0ee7db6 已加载，离线契约测试 4/4。真实 Web 模型验收及 Laptop→Desktop 全量模型配置一致性仍待证据确认。
+- DSH 本机认证/401 曾构成阻塞；改为 loopback 监听不自动等于认证已修复，需以当前浏览器实测为准。
+- 用户决定自行观察 GPT 日常使用；发现实际异常再专项修复。不进行主动全量兼容性扫描。DSH/GPT 适配仅作运行保障，不改变 Oreki-OpenCore 唯一核心目标：黑苹果稳定化。
+- P0 #41（Vega 7/NootedRed、WindowServer watchdog/GPU Reset）仍未通过；AX200 Wi-Fi、蓝牙实际连接与板载音频仍未通过完整验收。DSH 部署不改变这些硬件问题状态。
+
+### 5.54.7 接续顺序
+
+1. **P0 图形与连续性**：把首次 WindowServer 失联与进程重拉失败分开；先查两轮 PID/采样栈和故障窄窗，以先后关系检验 GPU/DP/电源假设。保留 0.8.10 可启动基线，不复跑已失败的 NootedRed；#36 和远程/后台连续性独立验收。SSH 主机身份未核实前不登录、不降级信任校验。
+2. **P1 外设和日用**：维持 Ethernet，排除已失败的 itlwm 与 AirportItlwm 组合；蓝牙从实际设备连接继续，不重做已通过的控制器观察；DP 音频与板载模拟分开，WowType 从实际选中和候选上屏继续。应用与 GPT 只处理真实使用中出现的问题。
+3. **P2 记录和检查**：按[接续取证报告](Reports/图形与外设稳定化接续-2026-12-19.md)归档证据，维护[任务书](任务书.md)、[AGENTS](AGENTS.md)与[长期规则](设备长期维护规则.md)；CI 或短时观察不替代实机稳定性。
