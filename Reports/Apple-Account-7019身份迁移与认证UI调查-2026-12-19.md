@@ -34,6 +34,7 @@
 3. **错误码分流**：先前 `-7005` 是网络请求超时，`-7019` 是 server UI/二次验证流程结果；二者不能混为一谈。`CVE-2017-7019` 则是旧版 WebKit 漏洞编号，与 AuthKit 错误无关。
 4. **防重复验证**：未在 2026-12-19 再次发起登录。重启后短时间 AuthKit 查询没有新认证事件；用户级 MobileMeAccounts 中 AccountID 数为 0。
 5. **重启后认证组件与服务状态（2026-12-19 16:51 CST）**：当前图形登录会话中的 `akd`、`accountsd` launch agents 均处于运行状态；系统级 `akd` 以按需方式未运行，符合其可由 XPC 请求唤醒的配置。最近 30 分钟没有新的 AuthKit/Accounts 认证错误记录，与未发起登录一致。Apple System Status 实时数据未列出 Apple Account、iCloud Account & Sign In、App Store 的在途事件。此结果只能说明当前没有公开的全局服务事件、且本地代理已加载；不能排除账号级限制、请求阶段特定的服务器故障或 AuthKit 后端异常。
+6. **相似社区案例对照**：2026-10-26 一篇 ThinkPad X250/Monterey 个人记录称 System Preferences 登录出现 `-7019`，随后先通过 App Store 的“账户尚未用于 App Store”审核流程并成功登录 iCloud。该案例没有公开完整认证日志，也没有证明 UUID/SMBIOS 是因素，证据等级为单机轶事。Oreki-Desktop 已记录过实际 App Store 登录尝试，并进入 `trustedDeviceSecondaryAuth` 后在取受信任电话/IDS 证书阶段报 `-7027`，与“仅缺少 App Store 首次审核”的案例前提不同；不建议把该案例当作重复 App Store 登录的理由。
 
 ## 最小后续路径
 
@@ -69,6 +70,7 @@
 
 - [Apple：登录 Apple Account](https://support.apple.com/en-us/111001)
 - [Apple：System Status](https://www.apple.com/support/systemstatus/)，检查时间：2026-12-19 16:51 CST；Apple Account、iCloud Account & Sign In、App Store 均未显示事件。
+- [ThinkPad X250 黑苹果个人记录（2026-10-26）](https://dwp.my.id/blog/2026/hackintosh-thinkpad-x250-monterey/)，报告 `-7019` 后完成 App Store 首次账户审核并登录 iCloud；仅作为低等级社区对照，和本机已观测到的 `-7027` 受信任电话/IDS 获取失败并不等价。
 - [Apple：Apple Account 恢复流程](https://support.apple.com/en-us/118574)
 - [Apple：查看 Apple Account 设备列表](https://support.apple.com/en-ie/102649)
 - [OpenCore 官方配置参考：PlatformInfo/Generic](https://raw.githubusercontent.com/acidanthera/OpenCorePkg/master/Docs/Configuration.pdf)
