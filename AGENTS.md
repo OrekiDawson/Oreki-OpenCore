@@ -99,10 +99,13 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 
 持续在线判定不得只看 PID 或端口监听：还必须检查 DSH 事件/日志和任务实际推进；核对 DSH 是否由可靠的用户级 systemd 服务托管、会话退出是否影响任务、休眠/唤醒后任务是否恢复，恢复前先查询状态，不擅自重启或重复派发已运行任务。发现断连后记录准确时间、检查是否恢复、网络恢复后重连并核对原任务；设重试上限，失败保留错误并报告。相关设备细则与完整规则见 [设备长期维护规则](设备长期维护规则.md)。
 
-## DSH 模型适配与工具调用
+## DSH GPT 轻量适配
 
-- DSH 第三方模型适配器：安装前必须核对包的 engines.dsh、Node.js 范围、DSH 插件 API 版本、依赖和实际 Profile；版本范围不匹配时不得绕过安装器或降级 DSH。第三方插件需先审查源码/发布物、权限、文件读取、凭据引用、网络访问及 MCP 导入范围。插件宣称支持不等于实机通过。
-- GPT 在 DSH 的验收必须区分 Provider 连通、普通文本响应、工具调用生成、工具执行与结果回传、多轮调用、MCP/Skills/项目指令、长任务和会话恢复；不得以普通问答成功替代 Agent 操作验收。模型/Provider 切换由用户控制，费用门禁不变。
+- GPT 适配优先复用 DSH 原生 Agent Loop、工具、MCP、Skills、Session、审批与沙箱；允许参考 Codex 开源源码中的相关实现，但只做必要的小型兼容修补。
+- 默认半天内收敛：优先解决有证据的 Instructions、Responses/Chat Completions 协议、reasoning 参数映射、Tool Calling schema/ID/结果回传问题。最小验收为普通响应、一次工具调用闭环、连续两轮工具调用及 DeepSeek 回归。
+- 不移植 Codex 整体，不重写 Agent Loop，不开发独立 Harness，不新增复杂插件框架，不移植 App Server、OAuth/钥匙串、IPC、Hooks 或权限系统，不做全面上下文重构。
+- 第三方适配器安装前核对 engines.dsh、Node.js、插件 API 与依赖；不兼容时不绕过检查、不降级 DSH。已知 dsh-gpt-adapter 0.2.27 不声明支持当前 DSH 0.3.0-rc.3，不得直接安装。
+- 不新增 API 成本，不擅自切换模型、Provider 或推理强度，不读取或输出 API Key。若半天内需要大规模改造才能解决，停止扩张并报告最小方案。
 
 ## 黑苹果维护长期规则
 
