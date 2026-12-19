@@ -119,3 +119,11 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 ## 任务书版本管理
 
 项目任务书必须严格使用 Semantic Versioning 2.0.0 的 `MAJOR.MINOR.PATCH` 三段式版本号。MAJOR 用于不兼容的目标/范围/核心规则变更；MINOR 用于兼容地新增阶段目标、验收范围或重要工作流；PATCH 用于澄清、错误修正、证据和状态补充及不改变范围的 Goal 更新。每次更新按实际变更类型递增，任务书标题、变更记录和 Goal 引用保持一致。版本号只表示任务书内容版本，不代表实机进度、软件版本或完成度；进度以 Reports 和验收证据为准。禁止两段式 V5.53 等编号。更新任务书时必须记录版本、日期、类型和摘要，并同步检查 ROADMAP.md、AGENTS.md。
+
+
+## GPT × DSH P0 工具调用故障
+
+- 当前 P0：GPT 在 DSH 中无法使用普通运行命令 Tool，只能使用 PTY 终端。优先修复普通运行命令 Tool 的发现、选择、参数生成、分派、执行和结果回传；PTY 仅作对照，不可替代普通 Tool 验收。
+- 对比同一 DSH 环境下 GPT 与 DeepSeek 的普通命令/PTY 工具调用链，检查 tools schema、Provider 转换、tool call 名称与 arguments、DSH 分派/参数校验、结果回传和下一轮请求，按证据定位模型、Provider、schema 或 Harness 层问题。
+- 优先在独立 dsh-gpt-compat 插件内做最小修复；只有确认是 DSH 通用缺陷才改动上游。不得把 PTY 包装成普通命令工具，不重写 Agent Loop。
+- 验收须证明 GPT 真正调用普通运行命令 Tool、完成只读命令并接收结果，PTY 仍可用，DeepSeek 两类工具无回归。脱敏记录证据，不读取或输出 API Key。
