@@ -55,7 +55,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 
 ## 2026-12-19 当前状态与下一轮计划
 
-### 已取得的证据与已做修改
+### 12-18 早期盘点与已做修改（后续见本页接续顺序）
 
 - Oreki-Laptop 的 01:39:42 `systemd-logind` 日志确认接电合盖触发 `Suspending...`，15:18:31 开盖恢复；DSH 进程未退出但任务未持续运行。该证据将“合盖休眠”与“进程存活/端口监听”区分开。
 - 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖，电池保持 suspend，docked 忽略；日志确认 `Config file reloaded.`。实际物理接电合盖复测尚未完成，不标记通过。备份与恢复脚本：`/home/oreki/dsh-backups/oreki-laptop-lid-ac-fix-20261218-152932`。
@@ -88,15 +88,15 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.3。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.7，接续 5.54.6。完成度只由 Reports 中的实际验收证据说明。
 
 
-### GPT × DSH P0：普通运行命令 Tool 不可用（2026-12-19）
+### 历史 GPT × DSH 专项：普通运行命令 Tool（2026-12-19）
 
-当前实测：GPT 在 DSH 中不能使用普通运行命令 Tool，只能使用 PTY 终端。优先对比 GPT 与 DeepSeek 的普通命令/PTY 工具调用链，定位工具定义/schema、Provider 转换、tool call 参数、DSH 分派或结果回传中的具体故障。先尝试独立 dsh-gpt-compat 插件的最小修复；PTY 只作对照，不可替代普通 Tool 验收。验收 GPT 能调用普通命令、执行只读命令并接收结果，PTY 保持可用，DeepSeek 无回归。半天范围、不运行 Kody。
+历史故障为 GPT 无法使用普通运行命令 Tool；Laptop 已有真实调用验证，不推定 Desktop Web 通过。再次触发时才定位工具调用链，并针对该场景确认普通工具闭环；PTY 不替代普通 Tool。
 
 
-### GPT × DSH 第二项 P0：交互表达过于沉默（2026-12-19）
+### 历史 GPT × DSH 专项：交互表达（2026-12-19）
 
 用户反馈 GPT 在 DSH 中不太爱说话，缺少自然交互与必要过程反馈。独立检查系统/开发者指令、GPT 专用提示、上下文裁剪、工具循环中的 assistant 可见消息、流式输出/最终消息合并及输出参数映射。目标是复杂任务适度说明理解和关键进展、工具调用前后有必要衔接、完成时总结结论与证据；简单问题仍简洁，不强制冗长、不刷屏。用简单问答、复杂任务接收、连续工具调用、完成总结验收，并确保 DeepSeek 无回归。优先在独立插件中最小修复，不以泛化长 Prompt 掩盖根因。
 
@@ -107,4 +107,10 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - Oreki-Desktop 已部署 DSH Web 0.3.0-rc.4，报告监听 127.0.0.1:3080；dsh-gpt-compat 0.1.0 / 0ee7db6 已加载，离线契约测试 4/4。真实 Web 模型验收及 Laptop→Desktop 全量模型配置一致性仍待证据确认。
 - DSH 本机认证/401 曾构成阻塞；改为 loopback 监听不自动等于认证已修复，需以当前浏览器实测为准。
 - 用户决定自行观察 GPT 日常使用；发现实际异常再专项修复。不进行主动全量兼容性扫描。DSH/GPT 适配仅作运行保障，不改变 Oreki-OpenCore 唯一核心目标：黑苹果稳定化。
-- P0 #41（Vega 7/NootedRed、WindowServer watchdog/GPU Reset）仍未通过；AX200 Wi-Fi、蓝牙和音频仍待启用与实测。DSH 部署不改变这些硬件问题状态。
+- P0 #41（Vega 7/NootedRed、WindowServer watchdog/GPU Reset）仍未通过；AX200 Wi-Fi、蓝牙实际连接与板载音频仍未通过完整验收。DSH 部署不改变这些硬件问题状态。
+
+### 5.54.7 接续顺序
+
+1. **P0 图形与连续性**：把首次 WindowServer 失联与进程重拉失败分开；先查两轮 PID/采样栈和故障窄窗，以先后关系检验 GPU/DP/电源假设。保留 0.8.10 可启动基线，不复跑已失败的 NootedRed；#36 和远程/后台连续性独立验收。SSH 主机身份未核实前不登录、不降级信任校验。
+2. **P1 外设和日用**：维持 Ethernet，排除已失败的 itlwm 与 AirportItlwm 组合；蓝牙从实际设备连接继续，不重做已通过的控制器观察；DP 音频与板载模拟分开，WowType 从实际选中和候选上屏继续。应用与 GPT 只处理真实使用中出现的问题。
+3. **P2 记录和检查**：按[接续取证报告](Reports/图形与外设稳定化接续-2026-12-19.md)归档证据，维护[任务书](任务书.md)、[AGENTS](AGENTS.md)与[长期规则](设备长期维护规则.md)；CI 或短时观察不替代实机稳定性。
