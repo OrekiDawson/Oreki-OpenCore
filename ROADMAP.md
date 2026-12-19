@@ -114,3 +114,8 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 1. **P0 图形与连续性**：16:32:42 computeUQ3 超时及两轮 WindowServer 图形等待链已确认，见[实机证据](Reports/GPU重置与WindowServer等待链-2026-12-19.md)。分开查首次触发与重置后的显示恢复；保留 0.8.10 基线，不复跑失败候选。SSH 已用旧入口信任记录验证，#36 和后台连续性仍独立验收。
 2. **P1 外设和日用**：维持 Ethernet，排除已失败的 itlwm 与 AirportItlwm 组合；蓝牙从实际设备连接继续，不重做已通过的控制器观察；DP 音频与板载模拟分开，WowType 从实际选中和候选上屏继续。应用与 GPT 只处理真实使用中出现的问题。
 3. **P2 记录和检查**：按[接续取证报告](Reports/图形与外设稳定化接续-2026-12-19.md)归档证据，维护[任务书](任务书.md)、[AGENTS](AGENTS.md)与[长期规则](设备长期维护规则.md)；CI 或短时观察不替代实机稳定性。
+
+
+## 2026-12-19：GPU 故障主动复现
+
+用户授权在 Oreki-Desktop 上主动开展受控 GPU/WindowServer 复现；Oreki-Laptop 近期作为主力机，不施加测试负载。以 16:33–16:35 watchdog 强制重启及 21:15 GFX 17/显示管道超时为线索，DSH 自主选择低风险、可中止的图形/GPU 负载，逐轮记录环境、负载、时长、日志和画面表现。出现花屏、卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止。当前尚无新复现结果，P0 #41 仍未通过。此授权不包括 EFI/Kext/固件身份修改或整机重启。
