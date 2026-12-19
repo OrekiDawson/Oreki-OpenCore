@@ -1,80 +1,102 @@
 # Oreki-OpenCore 路线图
 
-目标：macOS Sequoia 15.8.3 稳定宿主及 VMware Fusion 多平台开发工作站，保留 Ubuntu 救援路径。以下为计划，不代表已验收。
+## 当前执行范围
 
-| 版本 | 目标 | 实机验收 |
+当前唯一执行目标以 [任务书](任务书.md) 为准：将 Oreki-Desktop 的 macOS 黑苹果整理为稳定、完整、舒适的日常桌面系统。Oreki-Laptop 仅作为必要的远程连接和持续任务运行保障，不构成独立项目目标。
+
+Agent 必须主动发现 P0/P1/P2，并根据 Oreki-Desktop 实机证据自主决定研究方向、优先级和技术路线，不按版本表或问题清单机械推进。已知重点包括：
+
+- #41 图形稳定性、GPU Reset、WindowServer 和异常重启溯源。
+- #36 自动息屏、键鼠唤醒及显示恢复。
+- Ubuntu 接电合盖、网络、SSH/DSH 后台任务持续推进。
+- macOS 网络、无线、蓝牙、音频、USB 外设及温度监测。
+- WowType 输入源、候选窗、快捷键和中文上屏。
+- 备份、恢复和日常应用兼容性。
+
+路线图不授予任务权限。任何新增阶段或范围必须先由用户明确决定，再由 ChatGPT 更新任务书和本路线图。
+
+## 版本路线与历史成果
+
+以下版本号是项目软件/EFI 发布路线，不是任务书 SemVer，也不表示当前授权。已发布或历史实验保留其原始记录；未来阶段仅作为历史规划参考，未经用户重新授权不得自动启动。
+
+| 版本 | 历史目标/交付 | 已知验收说明 |
 |---|---|---|
-| v0.1.0-pre.1 | 首次桌面（已发布） | J 基线，未实现 Metal |
-| v0.2.0 | [内部独立引导](Reports/内部独立引导.md)（已发布，内部自动启动已实测） | 拔 Ventoy 进入 macOS、Ubuntu 文件不变；固件启动项缺少直接证据 |
-| v0.3.0 | [Vega 7 Metal](Reports/Vega7-K.md)（已发布，硬件加速通过，稳定性未通过） | 内盘自动进入 K，逐像素回读、系统合成和窗口缩放通过 |
-| v0.4.0-pre.1 | [L 版启动恢复](Reports/启动恢复-L.md) | 新 BIOS 实机手选启动通过，图形稳定性待验收 |
-| v0.4.0 | P0 图形稳定性优先，随后 ACPI、PCIe、启动 | 六应用混合负载无花屏、VS Code 实际开发流畅；随后设备枚举、RTX 隔离、分段启动耗时 |
-| v0.5.0 | 网络与无线 | RTL8125 双向吞吐、协商速率及丢包；AX200 Wi-Fi 连接重连；蓝牙音箱 |
-| v0.6.0 | 外设与存储 | USB 映射、APFS、NTFS 安全读写、可选板载音频 |
-| v0.7.0 | 电源与稳定性 | NVRAM、关机、重启、睡眠唤醒、独立验证自动息屏后 DP 恢复（#36）及异常恢复 |
-| v0.8.0 | 日常开发与 VMware Fusion | GNU、Apple SDK、SSH、真实开发、跨平台快捷键与 VNC 输入、锁屏解锁画面同步、AMD 硬件虚拟化与 Fusion 实机验证 |
-| v0.9.0 | 发布候选 | Windows/Linux 虚拟机长期负载与真实开发、回归、救援回滚、可复现构建及脱敏文档 |
-| v1.0.0 | 稳定版 | 核心功能及 VMware Fusion 双来宾稳定运行实测通过，明确剩余限制；Apple 生态及其他可选功能不作硬门禁 |
+| v0.1.0-pre.1 | 首次桌面 | J 基线，未实现 Metal |
+| v0.2.0 | 内部独立引导 | 已发布；内部自动启动曾实测，固件启动项证据不完整 |
+| v0.3.0 | Vega 7 Metal | 硬件加速曾通过，图形稳定性未通过 |
+| v0.4.0-pre.1 | L 版启动恢复 | 手选启动曾通过，图形稳定性待验收 |
+| v0.4.0 | 图形稳定性与 ACPI | 历史规划；当前 #41/#36 尚未全部通过 |
+| v0.5.0 | 网络与无线 | 历史规划，未作为当前授权 |
+| v0.6.0 | 外设与存储 | 历史规划，未作为当前授权 |
+| v0.7.0 | 电源与稳定性 | 历史规划，#36 仍需独立验收 |
+| v0.8.0 | 日常开发与 VMware Fusion | **暂停，不属于当前目标** |
+| v0.9.0 | 发布候选 | **暂停，不属于当前目标** |
+| v1.0.0 | Fusion 双来宾稳定版 | **暂停，不属于当前目标** |
 
-## 阶段验收细则
+## 研究资料入口
 
-网络慢可立即无重启诊断，影响 SSH 或主线时优先修复。以实际枚举为准，iperf3 与可用局域网对端建立基线，区分局域网、互联网、代理与图形卡顿，不以理论 2.5Gbps 为强制门槛。研究可信 RTL8125、AX200 驱动，原生 Wi-Fi 优先，itlwm + HeliPort 兜底。更换驱动前确保救援及本地恢复路径，不切断唯一 SSH 通道。未验证功能不得标为通过。
+研究范围覆盖中外互联网与多语言资料，按问题自主组合官方一手资料、国际社区、中文社区、其他语言开发者资源和多媒体实测，不局限于单一地域、语言或搜索引擎。
 
-GNU 工具链可提前后台安装：可信国内镜像优先（CERNET、中科大、清华按覆盖选择），Intel Bottle 优先，独立进程可临时 unset proxy，官方源兜底；保留下载校验、Apple 原生工具链和系统代理，不覆盖系统工具。
+- 官方与上游：Apple 开发者资料、OpenCore 官方文档、Dortania 指南、GitHub/GitLab 源码、Release、Issue、PR、提交记录和维护者公告。
+- 国际社区：InsanelyMac、tonymacx86、Reddit、Stack Exchange、开发者论坛、邮件列表和技术博客。
+- 中文社区：[黑果小兵长期维护机型整理清单](https://blog.daliansky.net/Hackintosh-long-term-maintenance-model-checklist.html)、[黑果小兵博客](https://blog.daliansky.net/)、[远景论坛](https://bbs.pcbeta.com/)、国内开发者博客和 Bilibili 实机分享。
+- 其他语言与多媒体：按需检索日文、韩文、俄文等资料，以及视频、演讲和硬件实测报告。
 
-SMBIOS 外接显示器专项：用户希望改为 Mac mini，优先研究 Macmini8,1（2018，Sequoia），但它原生为 Intel UHD 630，不能假定 NootedRed 兼容或能解决 #36。依据 M 实测，以 N 或下一未使用字母候选隔离实验，保留 BIOS、AMD 补丁、NootedRed、L 内存映射修复及 M 自动启动策略；核对上游当前版本支持、AGDP/AGPM、SecureBootModel、USB 映射及设备身份一致性，私有保存身份字段，不公开序列号、不擅自登录或变更 Apple 账户。验证 DP 外接显示器识别、分辨率、刷新率、热插拔、关屏恢复、Metal、WindowServer、五应用至少30分钟及 GPU 日志；#36 正式通过前仍禁用自动息屏（受控测试除外）。若不兼容，回滚本轮备份，研究 MacPro7,1 作为无内置屏幕备选，不强行采用 Macmini8,1。仅实测通过后改变正式 SMBIOS；保持 Sequoia，不升级 Tahoe。
+来源清单用于扩展发现面，不是逐站巡检工单。主动寻找反例、失败案例和替代解释；核对作者、日期、硬件、系统与驱动版本、测试条件，优先追溯原始上游。关键结论尽可能跨语言、跨地域、跨来源类型交叉验证，最终以本机实测为准。DeepSeek 等 Agent 可发挥中文检索优势，其他 Agent 可发挥多语言检索能力，研究方向由 Agent 自主决定。
 
-2026-12-16 用户明确终极目标：以 macOS Sequoia 为稳定宿主，通过 VMware Fusion 运行 Windows 11 x64 和 Ubuntu 24.04 LTS x64，形成多平台开发工作站，保留实体 Ubuntu 救援。当前 P0 图形稳定性优先，不打断现有实验。v0.8.0 研究 Ryzen 5 5600G 的 SVM/AMD-V、macOS 虚拟化接口及 Fusion 实际兼容性，依据可信上游资料和实机证据选择方案，不假定 AMD 硬件虚拟化可用。v0.9.0 验证两种来宾系统安装、启动、重启、挂起恢复、网络、磁盘、共享文件及真实开发构建；在宿主内存预算内验证长时间负载与可行的并行运行，记录宿主及来宾日志、性能和稳定性。v1.0.0 必须通过 Fusion 硬件虚拟化及两种来宾稳定运行验收；软件模拟、仅安装成功或其他虚拟机软件不能替代。若架构限制导致无法实现，记录证据并由用户决定后续路线，不擅自降低目标或更改 BIOS、购买硬件。
+## 历史技术决策与证据
 
-### 图形与日用回归
+- 过去曾研究 VMware Fusion、Windows/Linux 来宾系统、GNU/Apple SDK 工具链、远程桌面和跨平台开发。用户已明确当前不开展这些工作；保留历史记录，不作为执行指令。
+- 过去曾研究 Macmini8,1、MacPro7,1、NootedRed、AGDP/AGPM、USB 映射及外接显示器恢复。任何 SMBIOS 或 EFI 变更均须依据当前实机证据和任务书安全门禁，不得把历史偏好当作当前变更授权。
+- 网络诊断以实测为准，区分局域网、互联网、代理和图形卡顿；不以理论链路速率作为强制验收门槛。
+- #41 图形稳定性、#36 息屏与键鼠唤醒均以真实交互、实屏和系统日志验收；单次启动成功、关闭加速或离屏探针不能替代正式验收。
 
-v0.4.0：同一候选、同次启动，微信、QQ、Edge、Safari、Codex、Finder 实际交互至少30分钟，含截图、实屏及 GPU 日志；任何花屏、挂起、重置、Watchdog、Panic 或异常重启判失败。VS Code 使用真实项目比较正常、禁用扩展、临时禁用 GPU，正式验收恢复硬件加速。Minecraft Java 可选，不替代 Metal。#36 独立验证自动息屏及键鼠唤醒后实屏恢复，修复前禁用自动息屏（受控测试除外）。
+## 验收与交付
 
-v0.8.0：远程桌面必须通过锁屏、解锁、重连、持续画面刷新、键鼠及常用快捷键实测；保留 SSH 救援。Apple ID 登录兼容性为可选功能，按 AGENTS 安全边界处理。
-
-## 当前阶段与历史
-
-依据用户最新全局授权及 account-governance v1.6.0（PR #2），本项目永久停用 Kody，直至用户明确重新授权。取消所有阶段的 Kody 审查及专属合并门禁，不触发、等待、重跑或以其他付费审查替代。保留三平台 CI、必要安全检查、真实实机验收及其他分支保护。核对并仅移除 Kody 专属 Required Checks 和自动化；历史记录保留。夜间研究范围与停止条件见任务书。
-
-夜间无人值守为执行模式，不改变阶段目标、优先级及验收门禁；当前专项禁止整机重启，人工验收缺口不得记为通过。
-
-当前执行范围以[任务书](任务书.md)为准；长期规则见 [AGENTS](AGENTS.md)。已发布及实验记录见 [首次桌面](Reports/首次桌面.md)、[内部引导](Reports/内部独立引导.md)、[Vega7-K](Reports/Vega7-K.md)、[启动恢复-L](Reports/启动恢复-L.md)、[自动启动-M](Reports/自动启动-M.md)、[Macmini-N](Reports/Macmini-N.md)、[P0-41](Reports/P0-41.md)。
-
-整理前完整记录见 [V5.46 历史快照](https://github.com/OrekiDawson/Oreki-OpenCore/tree/f1f469a9c399730734a8c3c301dae20fb2731124)，实机证据见 Reports；历史指令不再作为当前授权。
-
-夜间执行范围以当前黑苹果稳定化任务书为准：围绕异常重启、图形显示、睡眠唤醒、网络无线、外设、中文输入及双设备持续在线保障开展资料研究、上游源码分析、只读诊断、可逆修复和验收准备。不得自动转入软件项目开发、双机研发体系或 VMware Fusion 工作站建设；不得把路线图未来阶段自动视为当前授权。需要密码、物理操作、整机重启、EFI/BIOS/SMBIOS 高风险变更或账号操作时记录阻塞并等待授权。
+- 具体通过标准以任务书和对应验收报告为准。
+- 未实测项目标记为未测试/待验收；不得从版本发布或 CI 通过推断实机通过。
+- 保留必要的 Windows/Linux/macOS CI，但 CI 不替代实机验收。
+- Kody 已停用，不触发、不等待或替代为其他付费审查。
+- 重要项目文档仅由 ChatGPT 直接维护；Agent 只提交建议和证据。
+- 历史实验和已发布成果见 Reports 与 Git 历史；本路线图不重复存放详细日志。
 
 
-## 当前执行范围修正：黑苹果日常稳定化
+## 自主研究原则
 
-用户最新明确：当前不开展软件项目开发、不建设双机研发体系，也不以 VMware Fusion 开发工作站为当前目标。当前执行范围仅为 Oreki-Desktop 黑苹果的日常使用稳定化，包括异常重启溯源、图形显示、睡眠唤醒、网络无线、外设、输入法和系统维护。路线图中的开发、Fusion 等目标保留为历史/未来规划，不自动进入当前执行范围，须由用户重新授权。
+路线图描述目标和已知背景，不构成固定执行顺序或完整工单。Agent 应根据最新实机证据自主发现 P0/P1/P2，选择研究方向、全球资料来源、技术路线和测试方案；可随新证据调整方向。最终以 Oreki-Desktop 实机稳定性为准。
 
-## P0：Oreki-Laptop 与 Oreki-Desktop 持续在线保障
 
-Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授权的持续任务期间尽可能保持开机、联网、SSH 可访问和后台任务连续运行。Ubuntu 分别检查 systemd-logind、合盖策略、systemd sleep、NetworkManager、SSH/DSH；macOS 分别检查 pmset、caffeinate、合盖睡眠、ACPI LID、OpenCore、SSH/网络。屏幕关闭、无人操作和合盖必须分开验收。caffeinate 不保证阻止合盖睡眠。持续在线不得牺牲散热、温控、风扇、电池和硬件保护；不满足安全条件时保持开盖或允许安全睡眠。断连恢复后先查询任务状态，避免重复执行。两台设备分别记录测试证据，不得互相推定通过。
+## 研究资料获取
 
-## 2026-12-18 当前状态与下一轮计划
+研究必须主动利用中外互联网资料，不得只依赖模型内置知识或单一语言、地域、搜索引擎。来源示例**包括但不限于**官方文档、Apple Developer、OpenCore、Dortania、GitHub/GitLab、国际与中文技术社区、开发者博客、论坛、YouTube、Bilibili、论文、源码、Release、Issue 和实机报告。Agent 自主选择方向与来源，不要求逐站巡检；关键结论应交叉核验并结合本机实测。
 
-### 已取得的证据与已做修改
 
-- Oreki-Laptop 的 01:39:42 `systemd-logind` 日志确认接电合盖触发 `Suspending...`，15:18:31 开盖恢复；DSH 进程未退出但任务未持续运行。该证据将“合盖休眠”与“进程存活/端口监听”区分开。
-- 已写入并重载 `/etc/systemd/logind.conf.d/90-oreki-continuous-online.conf`：接电源忽略合盖，电池保持 suspend，docked 忽略；日志确认 `Config file reloaded.`。实际物理接电合盖复测尚未完成，不标记通过。备份与恢复脚本：`/home/oreki/dsh-backups/oreki-laptop-lid-ac-fix-20261218-152932`。
-- Oreki-Desktop：OpenCore 1.0.8 DEBUG、SMBIOS Macmini8,1、boot-args `-v keepsyms=1 debug=0x100 -NRedDPDelay`、12 个 kext、3 个 ACPI 已只读核对；EFI 备份与 115 个文件内容比对通过。当前启动未重启，但 2026-12-16 18:42 显示管道超时、WindowServer 看门狗和 GUI 注销使 #41 继续未通过；#36 未验证；`Sleep Count=0`。pmset 当前 `sleep=0`、`displaysleep=0`；SSH Remote Login 为 On；实际无 LID/合盖硬件。
-- 已定位/未启用：Intel AX200（8086:2723）与 Intel Bluetooth HCI（8087:0029）已枚举；OpenCore Kernel.Add 中 itlwm、IntelBluetoothFirmware/IntelBTPatcher/BlueToolFixup、AppleALC 均 Enabled=false，当前无 Wi-Fi 接口、蓝牙 Off、无音频设备；启用需授权、EFI 修改与重启验证，当前未改。USB 独立键鼠仍需物理确认。Ethernet 仅 100baseTX、SMC 温度不可读、XCPM mode=0/C-state 0.00% 待解读、WowType 输入源选中/候选验收未完成。
-- 新增 #41 失败证据：2026-12-18 15:37:56 当前启动内出现 GPU Reset（应用为 ChatGPT 的 Codex Aperitif，频道 19 GFX）；当前启动未整机重启不代表稳定。Kernel panic 10 个已分类（7 logd、2 WindowServer、1 watchdogd），gpuRestart 20 个，WindowServer spin 10 个、shutdownStall 9 个。
-- gpuRestart 触发应用统计：Codex (Aperitif) 8、Microsoft Edge H 4、QQ Helper 2、Code Helper 1、WindowServer 1、iconservicesagent 1、字段缺失 3（共 20）。该分布用于 #41 关联分析，不能据此直接认定单因根因。
-- 12-18 15:37:56 新 Reset 内核日志：channel 19 GFX event timeout、GFX channel hung、PerEngineReset（HangFlags 0x5，FullAsicReset 0），15:38:04 完成 GPU 重启；无同期 Kernel panic 或整机重启，仍判 #41 失败。IOHIDDevice 另有 Karabiner VirtualHIDKeyboard 1.8.0，独立物理键鼠 HID 仍未确认。
-- 新证据：CoreGraphics 确认当前有 1 个在线主显示器，1920×1080、active=1、asleep=0；`system_profiler` 仍只列出 GPU。`powermetrics --samplers smc` 返回 `unable to get smc values`，`pmset -g therm` 无 thermal warning。
-- 当前综合报告见[黑苹果稳定化验收-2026-12-18](Reports/黑苹果稳定化验收-2026-12-18.md)，持续在线专项证据见[双设备持续在线验收](Reports/双设备持续在线验收.md)。
+## 工作选择原则
 
-### 下一轮计划（按优先级）
+路线图不规定固定执行顺序。Agent 应以项目整体目标的预期净收益选择工作，综合考虑影响范围、成功概率、时间/Token/金钱成本、风险、维护负担和机会成本；局部故障不得绑架全局方向。重复实验没有新证据或边际收益下降时应及时止损并调整方向。
 
-1. Oreki-Laptop 已于 15:32 完成 11 秒接电合盖短时复测且未触发 suspend；继续在散热安全且可恢复时做长时间、带负载的接电合盖、关屏、SSH（如启用）与后台任务推进实测；同时建立“进程存活、服务可达、任务实际推进”的三层检查，避免把 PID/端口当作在线。
-2. 与用户明确授权后，配置 Oreki-Laptop 受信任局域网 OpenSSH（非 root、公钥认证、必要边界）；核对 DSH 是否由用户级 systemd 服务托管及会话退出/休眠恢复行为，不重复派发任务。
-3. 继续完善 macOS 启动/重启/睡眠/唤醒/panic-full 时间线和 #41/#36 证据；在证据充分前不做大型 EFI 重构；Wi-Fi/蓝牙/音频驱动启用须先获得用户授权、备份 EFI 并受控重启验证；检查 USB 键鼠物理连接、Ethernet 100baseTX、CPU/GPU 温度读取（SMC 当前不可用）及 XCPM/C-state 平台预期。
-4. 完成 P1 日常体验：WowType 0.7.18 已安装并通过官方校验与引擎自检；继续验证输入源选择、候选窗、快捷键和中文上屏，保留 Apple SCIM/WeType 数据，检查字体与桌面；继续微信/Edge 显示兼容性、网络性能和系统更新/备份验证。
-5. 继续更新任务书、AGENTS、长期规则、ROADMAP 与报告并提交 PR；持续跟踪 PR #54 和 Ubuntu/Windows/macOS CI。GitHub 认证不可用时保留本地提交/Patch 并如实记录。
 
-## 任务书版本号规则
+## 启动台第三方软件适配
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与下方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.53.9。任务书版本号不得用来暗示实机进度；完成度只由 Reports 中的实际验收证据说明。
+将 Oreki-Desktop 启动台中的全部第三方软件纳入适配验收范围，建立应用与版本清单，并逐项进行当前 macOS 实机验证。覆盖启动、界面/图形显示、核心功能、权限及必要的系统集成；按应用特性决定具体测试，不适用项说明原因。完整记录通过、部分通过、未通过、未测试或不适用状态和证据。安装成功或 CI 通过不等于适配通过；不得擅自登录私人账号、购买服务或删除用户软件。
+
+
+## 启动台清单完整性
+
+适配验收不得只从 Launchpad 当前可见项目取样。需交叉盘点系统级/用户级 Applications、Dock、Launchpad 项目/注册记录及安装记录，确保只在 Dock 可见的第三方 GUI 应用也纳入清单，并使面向用户的独立 GUI 应用可从启动台访问。CLI、后台服务及无独立 GUI 的辅助组件不要求加入启动台。
+
+
+## 当前最高优先级：系统级稳定性收口
+
+**P0 #41 是完整应用适配的前置门槛。** 当前优先处理 Vega 7 图形链路、GPU Hang/Reset、严重花屏、WindowServer Watchdog、Kernel Panic 和异常重启，完成根因证据闭环、真实应用交互负载、重复实机复测及冷启动对照。单次短时无故障、离屏探针、CI 或 Issue 关闭均不能单独代表收口。
+
+在 #41 按任务书验收通过前，完整第三方应用矩阵、启动台入口补齐和非必要软件适配暂缓；仅保留直接用于复现、定位、隔离和验证核心故障的应用测试。已有应用适配证据保留，不为追求清单全绿而重复投入。P0 收口后恢复全量应用适配。
+
+
+## 系统基础 P0：Intel AX200 无线网卡
+
+Intel AX200（8086:2723）与 Bluetooth HCI 已枚举，但 itlwm、IntelBluetoothFirmware、IntelBTPatcher、BlueToolFixup 当前在 EFI 中禁用；Wi-Fi 接口未出现、蓝牙 Off。枚举不等于功能通过。自主研究 Sequoia/OpenCore/驱动兼容性，比较 itlwm + HeliPort、AirportItlwm 等方案，备份 EFI 后采用最小可逆方案。验证 Wi-Fi 扫描、授权连接、DHCP、DNS、路由、局域网/互联网、断连重连和持续连接；蓝牙单独验证。保留 Ethernet 救援路径。无线基础能力与 #41 图形稳定性并列为系统基础 P0；两项收口前暂停完整应用矩阵和启动台整理，仅保留必要诊断测试。\n
+
+## 系统基础 P0：Apple Account 登录
+
+Apple Account 无法登录列为系统基础 P0，与 GPU 图形稳定性、Intel AX200 Wi-Fi/蓝牙并列。定位时区/时间、证书链、DNS/TLS/网络、账户安全验证、macOS 服务兼容性和 Hackintosh 平台配置，使用错误码与脱敏日志交叉验证。由用户本人完成密码和双重认证，禁止收集凭据或绕过 Apple 安全机制；不得无证据更改 SMBIOS/序列号/MLB/ROM。验收登录完成、重启后保持及用户实际需要的 iCloud 服务。三项系统基础 P0 均收口后恢复完整应用适配。
