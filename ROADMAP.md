@@ -136,3 +136,8 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 HEVC/AV1 与键盘指示灯保留为次要项目，不取消，但暂不分散今晚的图形研究资源。用户手动切换 Bilibili 到 HEVC 只构成网页播放场景观察，尚非硬解证据。
 
 DSH 时间线状态需证据驱动：任务要求未实际完成不得标完成；等待、暂缓或可继续推进不等于阻塞；阻塞须有明确不可绕过的外部依赖及解除条件。不得为百分比美化修改状态。
+
+
+## DSH GPT 时间线适配（2026-12-19）
+
+[独立插件 PR #3](https://github.com/OrekiDawson/dsh-gpt-compat/pull/3) 已合并查询模式、互斥参数与任务状态提示。按原生 `systemPrompt.section()` 为各 Provider 中 `gpt-` 前缀的模型注入；非 GPT 不注入。原生契约与离线测试已有证据，实际 Profile 加载及真实模型行为仍待验；不以提示掩盖 Host/工具缺陷，不改 DSH 核心。
