@@ -152,3 +152,12 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 短时探针须先确认实时告警采集有效，并用独立时间上限限制运行；仅处理真实事件行，不将日志筛选说明当成告警。无实屏观察时明确未观察，不以离屏成功或 PID 未变冒充实屏恢复。
 
 用户已授权在 Oreki-Desktop 上开展受控 GPU/WindowServer 故障复现；近期 Oreki-Laptop 是主力机，Desktop 是专用测试机。允许运行正常、可中止的图形/GPU 诊断与压力负载，优先低风险短时实验并按结果调整，不机械执行清单。以既有 watchdog、GFX 17、computeUQ3、Radeon Reset 证据为基线，逐轮记录负载、持续时间、日志与画面状态，区分 GPU Reset、WindowServer hang 和整机 panic。出现花屏、持续卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止并保存证据。不得关闭 Watchdog/温控/风扇保护，不超频或改电压。该授权不包含 EFI/Kext/SMBIOS/NVRAM/BIOS 修改或整机重启；需要时先提交具体方案并遵循既有门禁。Laptop 不承担复现负载。
+
+
+## HEVC / AV1 与键盘指示灯验收
+
+用户新增 Oreki-Desktop 日常兼容性研究：HEVC（H.265）与 AV1 的播放/解码能力，以及实际键盘状态指示灯/背光行为。由 Agent 自主选择短时、可重复、低风险测试并按证据调整方向，不机械执行固定清单。
+
+- HEVC/AV1：分别记录解码与编码，严格区分硬件与软件路径；播放器能播放不等于硬件加速。记录样本分辨率、位深、色度采样、帧率、框架/播放器、CPU/GPU 负载、丢帧和稳定性；不预设 Vega 7 支持 AV1/HEVC 硬件加速。出现花屏、GPU Reset、WindowServer 异常、持续卡顿或温控异常立即停止。不得为测试修改 EFI/Kext/驱动。
+- 键盘指示灯：先识别实际键盘及连接方式、硬件具备的 Caps Lock/Num Lock/Scroll Lock 指示灯和背光能力；对照按键状态、macOS/HID 状态与实体灯光，检查连接/重连等常用场景。不存在的指示灯标记不适用。不得安装不明内核扩展、修改 EFI/Kext 或使用可能锁死输入状态的脚本。
+- 两类测试均须保存可复核的实测证据；未测试不得标记完成，能力声明不得替代实际调用/实体灯光验证。
