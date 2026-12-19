@@ -34,3 +34,25 @@
 
 ## 隐私
 本报告不包含 Apple Account 密码、验证码、恢复密钥、API Key、完整序列号、SystemUUID、MLB、ROM、MAC 地址或原始私有日志。原始日志与完整设备身份信息仅保存在本机私有位置。
+
+
+## 2026-12-19 晚间进展补充
+
+### 已完成或已有明确证据
+- Apple Account：macOS 系统设置已成功登录。成功前用户同时移除了 Apple Account 网页中的全部关联设备，并关闭 Clash、从系统设置移除 HTTP/HTTPS/SOCKS 系统代理。属于组合干预，不能单独归因；当前登录状态应予保护，不退出账户、不重复触发认证。
+- DSH Web：Oreki-Desktop 已部署 DSH Web 0.3.0-rc.4，服务报告监听 `127.0.0.1:3080`；已同步并加载 `dsh-gpt-compat` 0.1.0，部署报告记录 Commit `0ee7db6`。插件包含 GPT 的 `strict: false` 适配、协作表达适配、Session 级验收命令、临时启停和事件报告。
+- 插件离线契约测试 4/4 通过；这只证明本地契约，不代表真实模型任务、浏览器 UI 或完整模型配置同步已经通过。
+- GPT 普通 Bash Tool 与 PTY 的本机修复曾在 Laptop 当前 DSH Desktop 环境进行真实调用验证；DeepSeek 双版本离线回归通过。黑苹果 DSH Web 上尚不能据此宣称同等真实模型验收通过。
+- DSH 真实模型沉默度验收入口已实现 Session 级记录与临时开关，但 Electron Host 未加载时未进行真实模型任务；随后改用黑苹果 DSH Web。当前用户决定由自己观察日常使用中的 GPT 表现，发现实际异常后再交给 Codex 专项修复，不进行主动全量问题扫描或机械全场景验收。
+
+### 尚未确认或未解决
+- DSH Web 本机认证/访问曾出现 401 与配对等待问题。用户随后要求仅监听 127.0.0.1；仅凭监听地址不能证明认证阻塞已解决。以当前实际浏览器访问和认证结果为准，未取得证据前标记待确认。
+- Laptop 到 Desktop 的模型配置完整一致性尚缺少逐项核验结果；尤其 Provider 创建状态、全部模型列表、默认模型、推理强度和 API 连通性不能仅凭配置录入界面认定通过。
+- dsh-gpt-compat 在 Web 端的真实模型调用、沉默度表现、浏览器实际渲染与 Session 归档一致性尚未完成完整验收。
+- Vega 7/NootedRed 图形稳定性、WindowServer watchdog/GPU Reset（P0 #41）、Intel AX200 Wi-Fi、蓝牙及音频驱动启用与实测仍未因本轮 DSH 部署而解决；继续按既有证据和授权推进，不推断已修复。
+- DSH 字体观察：用户发现 Linux 上 DSH 优先呈现类似微软雅黑的字体，并指出 Linux 渲染效果不如 Windows 小字号表现。当前仅为观察，尚未确认 CSS 字体栈、Fontconfig 实际匹配或渲染根因，不据此修改系统字体。
+
+### 当前工作边界
+- Oreki-OpenCore 的唯一核心目标仍是 Oreki-Desktop 黑苹果稳定化；Ubuntu/DSH 只作为运行保障与研发工具，不将 dsh-gpt-compat 插件研发扩展为本仓库主线。
+- DSH/GPT 适配采用真实使用驱动的增量修复：用户自行观察；只有出现实际异常时再定位和修复。不要求一次性解决潜在兼容性问题，不主动进行全面扫描，不重复已通过的测试。
+- 用户授权正常重启 DSH 服务；该授权不等于授权整机重启、EFI/SMBIOS/UUID/NVRAM 修改或模型切换。
