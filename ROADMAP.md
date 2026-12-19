@@ -88,7 +88,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.10，接续 5.54.9。完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.55.0，接续 5.54.10。完成度只由 Reports 中的实际验收证据说明。
 
 
 ### 历史 GPT × DSH 专项：普通运行命令 Tool（2026-12-19）
@@ -119,3 +119,8 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 ## 2026-12-19：GPU 故障主动复现
 
 用户授权在 Oreki-Desktop 上主动开展受控 GPU/WindowServer 复现；Oreki-Laptop 近期作为主力机，不施加测试负载。以 16:33–16:35 watchdog 强制重启及 21:15 GFX 17/显示管道超时为线索，DSH 自主选择低风险、可中止的图形/GPU 负载；出现花屏、卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止。[首轮计算负载](Reports/Vega7受控Metal计算首轮-2026-12-19.md) 未复现，下一对照覆盖窗口合成和呈现。P0 #41 仍未通过；复现不包括 EFI/Kext/固件身份修改或整机重启。
+
+## 5.55.0 日用专项
+
+- **多媒体**：先验证 HEVC/AV1 的原生会话和实际编解码，再比较不同播放器及 1080p、4K；记录 CPU/GPU、帧率、掉帧及观察不到的指标。硬解、软解、硬编码、软编码分别记证据，见[首轮实机记录](Reports/HEVC-AV1与键盘灯首轮-2026-12-19.md)。
+- **键盘**：先识别实体硬件，再核对锁定状态、HID LED、实体灯光、背光调节和重连。按设备能力确定不适用，不以虚拟键盘或软件状态代验。

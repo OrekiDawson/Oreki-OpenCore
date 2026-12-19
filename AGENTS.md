@@ -151,4 +151,6 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 
 短时探针须先确认实时告警采集有效，并用独立时间上限限制运行；仅处理真实事件行，不将日志筛选说明当成告警。无实屏观察时明确未观察，不以离屏成功或 PID 未变冒充实屏恢复。
 
+多媒体的能力枚举、会话创建、实际编解码和播放表现分开验收；软件回退不能算硬件通过。键盘指示灯先区分实体与虚拟端点；无对应硬件功能才标不适用，不能用软件状态冒充实体灯光或重连验证。原生任务状态按该项证据更新，文档和真实验收分开；暂等观察或设备空闲不是阻塞。
+
 用户已授权在 Oreki-Desktop 上开展受控 GPU/WindowServer 故障复现；近期 Oreki-Laptop 是主力机，Desktop 是专用测试机。允许运行正常、可中止的图形/GPU 诊断与压力负载，优先低风险短时实验并按结果调整，不机械执行清单。以既有 watchdog、GFX 17、computeUQ3、Radeon Reset 证据为基线，逐轮记录负载、持续时间、日志与画面状态，区分 GPU Reset、WindowServer hang 和整机 panic。出现花屏、持续卡顿、GPU Reset、WindowServer 无响应或温控异常立即停止并保存证据。不得关闭 Watchdog/温控/风扇保护，不超频或改电压。该授权不包含 EFI/Kext/SMBIOS/NVRAM/BIOS 修改或整机重启；需要时先提交具体方案并遵循既有门禁。Laptop 不承担复现负载。
