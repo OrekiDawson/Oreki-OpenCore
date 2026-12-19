@@ -88,7 +88,7 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 适配成果以独立 DSH 插件交付，建议仓库 `OrekiDawson/dsh-gpt-compat`；黑苹果仓库只保留研究和验收报告。插件保持薄适配，复用 DSH 原生 Agent Loop、Provider、工具、MCP、Skills、Session、审批和沙箱。参考 Codex 仅限 GPT Instructions、Responses 和 Tool Calling 相关实现，不移植 Codex、不重写 Agent Loop。半天内完成最小实现与普通响应、一次工具闭环、连续两轮调用、DeepSeek 回归。真实声明 DSH API/版本兼容性，不以修改 engines 字段替代验证。新插件仓库不运行 Kody，保留必要 GitHub Actions CI。若创建仓库的工具不可用，准备初始化文件并如实报告，不宣称仓库已创建。
 ## 任务书版本号规则
 
-任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.54.10，接续 5.54.9。完成度只由 Reports 中的实际验收证据说明。
+任务书独立采用 Semantic Versioning 2.0.0（MAJOR.MINOR.PATCH），与上方软件/EFI 发布路线图版本完全分离。MAJOR 表示不兼容的目标或核心规则变更，MINOR 表示兼容地增加阶段目标或验收范围，PATCH 表示澄清、纠错、证据及状态更新。当前任务书基线为 5.55.0，接续 5.54.10。完成度只由 Reports 中的实际验收证据说明。
 
 
 ### 历史 GPT × DSH 专项：普通运行命令 Tool（2026-12-19）
@@ -126,3 +126,4 @@ Oreki-Laptop（Ubuntu 26.04）与 Oreki-Desktop（macOS/OpenCore）在用户授�
 - HEVC（H.265）和 AV1：分别核验播放、硬件/软件解码路径；编码能力单独确认，不预设 Vega 7 支持特定硬件编解码。记录样本参数、媒体框架/播放器、CPU/GPU 负载、丢帧及稳定性。播放成功不等于硬件加速通过。
 - 键盘状态指示灯：识别实际键盘型号和连接方式，核验其具备的 Caps Lock/Num Lock/Scroll Lock 指示及背光功能，比较按键/HID/macOS 状态与实体灯光是否同步。无此硬件能力时标记不适用。
 - 两项均由 DSH 自主安排低风险实测，异常即停止并归档；不为测试修改 EFI/Kext/驱动。未取得实测证据不得标记完成。
+- [首轮实机检查](Reports/HEVC-AV1与键盘灯首轮-2026-12-19.md)区分会话尝试、实际处理与实体观察；硬/软编码、解码及 1080p/4K 继续分开记证据。
